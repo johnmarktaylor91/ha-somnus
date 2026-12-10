@@ -1,0 +1,34 @@
+blueprint:
+  name: Somnus Problem Notification
+  description: >-
+    Send a notification when a Somnus Sleep Pad water-low or device-fault binary
+    sensor turns on.
+  domain: automation
+  homeassistant:
+    min_version: 2026.10.0
+  input:
+    problem_sensor:
+      name: Somnus Problem Sensor
+      description: A Somnus water-low or fault diagnostic binary sensor.
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+              integration: somnus
+    notify_action:
+      name: Notification Action
+      description: Action to execute when the problem is detected.
+      selector:
+        action: {}
+
+mode: single
+
+triggers:
+  - trigger: state
+    entity_id: !input problem_sensor
+    from: "off"
+    to: "on"
+
+actions:
+  - choose: []
+    default: !input notify_action

@@ -1,0 +1,658 @@
+{
+  "version": 1,
+  "description": "Machine-readable catalogue of Home Assistant automations for the Somnus Sleep Pad integration (domain: somnus). Matching against a home inventory is mechanical from somnus_entities, requires, optional, needs_v0_2, and celsius_only.",
+  "temperature_unit": "°C",
+  "entries": [
+    {
+      "id": "bedtime_precool",
+      "title": "Bedtime precool",
+      "tier": "core",
+      "what_it_does": "Sets a Somnus Sleep Pad zone to a cool bedtime target temperature and turns it on at a scheduled time each evening.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [],
+      "optional": [
+        {
+          "slot": "person",
+          "description": "Person entity to run only when someone is home",
+          "domain": "person"
+        }
+      ],
+      "blueprint": "blueprints/automation/somnus/bedtime_precool.yaml",
+      "blueprint_inputs": {
+        "climate_entity": "{{ somnus_climate }}",
+        "bedtime": "22:00:00",
+        "target_temperature": 18.5
+      },
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "warm_wakeup",
+      "title": "Warm wake-up ramp",
+      "tier": "core",
+      "what_it_does": "Gradually steps a Somnus Sleep Pad zone up to a warm wake-up temperature over a chosen duration before your morning wake time.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [],
+      "optional": [
+        {
+          "slot": "bedroom_light",
+          "description": "Bedroom light to pair with the thermal wake-up",
+          "domain": "light",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        },
+        {
+          "slot": "bedroom_cover",
+          "description": "Bedroom blinds or shades to open at wake time",
+          "domain": "cover",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        }
+      ],
+      "blueprint": "blueprints/automation/somnus/warm_wakeup.yaml",
+      "blueprint_inputs": {
+        "climate_entity": "{{ somnus_climate }}",
+        "wake_time": "06:30:00",
+        "target_temperature": 36.0,
+        "ramp_minutes": 30,
+        "steps": 6
+      },
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "away_off",
+      "title": "Turn off pad when away",
+      "tier": "core",
+      "what_it_does": "Turns off your Somnus Sleep Pad zones automatically after a person leaves home or a zone empties for a chosen delay.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "presence_entity",
+          "description": "A person entity or zone entity tracking home presence",
+          "domain": [
+            "person",
+            "zone"
+          ]
+        }
+      ],
+      "optional": [],
+      "blueprint": "blueprints/automation/somnus/away_off.yaml",
+      "blueprint_inputs": {
+        "presence_entity": "{{ presence_entity }}",
+        "climate_entities": [
+          "{{ somnus_climate }}"
+        ],
+        "for_minutes": 10
+      },
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "problem_notify",
+      "title": "Water-low and fault alerts",
+      "tier": "core",
+      "what_it_does": "Sends a notification when a Somnus water-low or device-fault diagnostic binary sensor turns on, complementing Home Assistant Repairs issues.",
+      "somnus_entities": [
+        "water_low",
+        "fault"
+      ],
+      "requires": [
+        {
+          "slot": "notify_target",
+          "description": "A notification entity or notify service (such as the Home Assistant mobile app)",
+          "domain": "notify",
+          "exclude_entity_ids": [
+            "notify.persistent_notification",
+            "notify.send_message",
+            "notify.notify"
+          ]
+        }
+      ],
+      "optional": [],
+      "blueprint": "blueprints/automation/somnus/problem_notify.yaml",
+      "blueprint_inputs": {
+        "problem_sensor": "{{ somnus_water_low }}",
+        "notify_action": [
+          {
+            "action": "{{ notify_target }}",
+            "data": {
+              "title": "Somnus Sleep Pad alert",
+              "message": "Check your Somnus Sleep Pad water level or fault status."
+            }
+          }
+        ]
+      },
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "night_temperature_curve",
+      "title": "Three-phase night temperature curve",
+      "tier": "everyday",
+      "what_it_does": "Runs a local, subscription-free three-phase overnight schedule: bedtime precool, cooler deep-sleep phase, warm pre-wake phase, and automatic morning shutoff.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [],
+      "optional": [
+        {
+          "slot": "person",
+          "description": "Person entity to gate the curve on being home",
+          "domain": "person"
+        }
+      ],
+      "automation_template": "alias: \"Somnus Three-Phase Night Curve\"\ndescription: \"Bedtime precool, deep-sleep cool phase, warm pre-wake, and morning off.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: time\n    at: \"21:45:00\"\n    id: bedtime\n  - trigger: time\n    at: \"00:30:00\"\n    id: deep_sleep\n  - trigger: time\n    at: \"06:15:00\"\n    id: pre_wake\n  - trigger: time\n    at: \"07:30:00\"\n    id: morning_off\nactions:\n  - choose:\n      - conditions:\n          - condition: trigger\n            id: bedtime\n        sequence:\n          - action: climate.set_temperature\n            target:\n              entity_id: \"{{ somnus_climate }}\"\n            data:\n              temperature: 19.0\n              hvac_mode: heat_cool\n      - conditions:\n          - condition: trigger\n            id: deep_sleep\n        sequence:\n          - action: climate.set_temperature\n            target:\n              entity_id: \"{{ somnus_climate }}\"\n            data:\n              temperature: 17.5\n      - conditions:\n          - condition: trigger\n            id: pre_wake\n        sequence:\n          - action: climate.set_temperature\n            target:\n              entity_id: \"{{ somnus_climate }}\"\n            data:\n              temperature: 34.0\n      - conditions:\n          - condition: trigger\n            id: morning_off\n        sequence:\n          - action: climate.turn_off\n            target:\n              entity_id: \"{{ somnus_climate }}\"\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "thermal_sunrise_alarm",
+      "title": "Thermal sunrise tied to next alarm",
+      "tier": "showpiece",
+      "what_it_does": "Starts warming the pad 30 minutes before your phone or smart-speaker next-alarm timestamp, optionally pairing with a bedroom light or shades at wake time.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "alarm_sensor",
+          "description": "A timestamp sensor exposing your next alarm time",
+          "domain": "sensor",
+          "device_class": "timestamp",
+          "name_keywords": [
+            "alarm"
+          ]
+        }
+      ],
+      "optional": [
+        {
+          "slot": "bedroom_light",
+          "description": "Bedroom light to fade up as a sunrise lamp",
+          "domain": "light",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        },
+        {
+          "slot": "bedroom_cover",
+          "description": "Bedroom blinds or shades to open at wake time",
+          "domain": "cover",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        }
+      ],
+      "automation_template": "alias: \"Somnus Thermal Sunrise Before Alarm\"\ndescription: \"Warm the sleep pad 30 minutes before the next alarm timestamp.\"\ninitial_state: false\nmode: restart\ntriggers:\n  - trigger: template\n    value_template: >-\n      {% set alarm = states('{{ alarm_sensor }}') %}\n      {% if alarm not in ['unknown', 'unavailable', 'none', ''] %}\n        {% set delta = as_timestamp(alarm) - as_timestamp(now()) %}\n        {{ 0 < delta <= 1800 }}\n      {% else %}\n        false\n      {% endif %}\nactions:\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: 35.0\n      hvac_mode: heat_cool\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "two_sleepers_profiles",
+      "title": "Two sleepers, two independent profiles",
+      "tier": "everyday",
+      "what_it_does": "Runs separate bedtime temperatures for Zone 1 and Zone 2 on a dual-zone pad, turning on each side only when its paired person is home.",
+      "somnus_entities": [
+        "climate_dual"
+      ],
+      "requires": [
+        {
+          "slot": "sleepers",
+          "description": "At least two person entities (one per side of the dual-zone pad)",
+          "domain": "person",
+          "min_count": 2
+        }
+      ],
+      "optional": [],
+      "automation_template": "alias: \"Somnus Two Sleepers Two Profiles\"\ndescription: \"Pre-condition Zone 1 and Zone 2 independently based on who is home.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: time\n    at: \"22:00:00\"\nactions:\n  - if:\n      - condition: state\n        entity_id: \"{{ sleepers_0 }}\"\n        state: \"home\"\n    then:\n      - action: climate.set_temperature\n        target:\n          entity_id: \"{{ somnus_climate_zone_1 }}\"\n        data:\n          temperature: 18.5\n          hvac_mode: heat_cool\n  - if:\n      - condition: state\n        entity_id: \"{{ sleepers_1 }}\"\n        state: \"home\"\n    then:\n      - action: climate.set_temperature\n        target:\n          entity_id: \"{{ somnus_climate_zone_2 }}\"\n        data:\n          temperature: 21.0\n          hvac_mode: heat_cool\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "bed_exit_nightlight",
+      "title": "Bed-exit nightlight",
+      "tier": "showpiece",
+      "what_it_does": "At night while the sleep pad is on, fades a bedroom light to a low warm glow when bedroom presence or occupancy triggers, and turns it back off once clear.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "bedroom_presence",
+          "description": "An occupancy, presence, or motion binary sensor in a bedroom area",
+          "domain": "binary_sensor",
+          "device_class": [
+            "occupancy",
+            "presence",
+            "motion"
+          ],
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        },
+        {
+          "slot": "bedroom_light",
+          "description": "A light in a bedroom area to use as a dim nightlight",
+          "domain": "light",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        }
+      ],
+      "optional": [
+        {
+          "slot": "bedroom_lux",
+          "description": "An illuminance sensor to avoid triggering when the room is bright",
+          "domain": "sensor",
+          "device_class": "illuminance"
+        }
+      ],
+      "automation_template": "alias: \"Somnus Bed-Exit Nightlight\"\ndescription: \"Turn on a dim bedroom light on overnight movement while the pad is active.\"\ninitial_state: false\nmode: restart\ntriggers:\n  - trigger: state\n    entity_id: \"{{ bedroom_presence }}\"\n    to: \"on\"\n    id: active\n  - trigger: state\n    entity_id: \"{{ bedroom_presence }}\"\n    to: \"off\"\n    for:\n      minutes: 2\n    id: clear\nconditions:\n  - condition: time\n    after: \"21:30:00\"\n    before: \"07:00:00\"\n  - condition: state\n    entity_id: \"{{ somnus_climate }}\"\n    state: \"heat_cool\"\nactions:\n  - choose:\n      - conditions:\n          - condition: trigger\n            id: active\n        sequence:\n          - action: light.turn_on\n            target:\n              entity_id: \"{{ bedroom_light }}\"\n            data:\n              brightness_pct: 5\n      - conditions:\n          - condition: trigger\n            id: clear\n        sequence:\n          - action: light.turn_off\n            target:\n              entity_id: \"{{ bedroom_light }}\"\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "room_aware_offset",
+      "title": "Room-aware temperature offset",
+      "tier": "everyday",
+      "what_it_does": "Periodically offsets the pad target slightly cooler when the bedroom air is warm and slightly warmer when the bedroom air is cool.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "room_temperature",
+          "description": "A temperature sensor in a bedroom area (excluding the pad itself)",
+          "domain": "sensor",
+          "device_class": "temperature",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        }
+      ],
+      "optional": [
+        {
+          "slot": "room_humidity",
+          "description": "A bedroom humidity sensor for additional comfort tuning",
+          "domain": "sensor",
+          "device_class": "humidity",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        }
+      ],
+      "automation_template": "alias: \"Somnus Room-Aware Temperature Offset\"\ndescription: \"Adjust pad target every 15 minutes relative to bedroom temperature.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: time_pattern\n    minutes: \"/15\"\nconditions:\n  - condition: state\n    entity_id: \"{{ somnus_climate }}\"\n    state: \"heat_cool\"\nactions:\n  - variables:\n      base_c: 19.0\n      room_c: \"{{ states('{{ room_temperature }}') | float(21.0) }}\"\n      adjusted_c: \"{{ ([[base_c - (room_c - 21.0) * 0.5, 14.0] | max, 32.0] | min) | round(1) }}\"\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: \"{{ adjusted_c }}\"\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "heat_person_not_house",
+      "title": "Heat the person, not the house",
+      "tier": "showpiece",
+      "what_it_does": "Sets back the home thermostat overnight while the Somnus Sleep Pad is running, and restores daytime comfort when the pad turns off or at morning wake time.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "home_thermostat",
+          "description": "A home HVAC thermostat climate entity (excluding the sleep pad)",
+          "domain": "climate"
+        }
+      ],
+      "optional": [
+        {
+          "slot": "room_temperature",
+          "description": "A bedroom temperature sensor for safety floor checks",
+          "domain": "sensor",
+          "device_class": "temperature"
+        }
+      ],
+      "automation_template": "alias: \"Somnus Heat the Person Not the House\"\ndescription: \"Set back the home thermostat while the sleep pad is active overnight.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: state\n    entity_id: \"{{ somnus_climate }}\"\n    to: \"heat_cool\"\n    id: pad_on\n  - trigger: state\n    entity_id: \"{{ somnus_climate }}\"\n    to: \"off\"\n    id: pad_off\n  - trigger: time\n    at: \"07:00:00\"\n    id: morning_restore\nactions:\n  - choose:\n      - conditions:\n          - condition: trigger\n            id: pad_on\n          - condition: time\n            after: \"21:00:00\"\n            before: \"06:30:00\"\n        sequence:\n          - action: climate.set_temperature\n            target:\n              entity_id: \"{{ home_thermostat }}\"\n            data:\n              temperature: 17.0\n      - conditions:\n          - condition: trigger\n            id:\n              - pad_off\n              - morning_restore\n        sequence:\n          - action: climate.set_temperature\n            target:\n              entity_id: \"{{ home_thermostat }}\"\n            data:\n              temperature: 20.5\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "lights_warm_bed_cools",
+      "title": "Lights warm up, bed cools down",
+      "tier": "showpiece",
+      "what_it_does": "Follows a color-temperature bedroom light in the evening so that as the light shifts warmer toward bedtime, the sleep pad target cools proportionally.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "tunable_light",
+          "description": "A color-temperature bedroom light exposing color_temp_kelvin",
+          "domain": "light",
+          "attributes": [
+            "color_temp_kelvin"
+          ],
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        }
+      ],
+      "optional": [
+        {
+          "slot": "person",
+          "description": "Person entity to run only when home",
+          "domain": "person"
+        }
+      ],
+      "automation_template": "alias: \"Somnus Lights Warm Up Bed Cools Down\"\ndescription: \"Map evening bedroom light color temperature to sleep pad cooling target.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: state\n    entity_id: \"{{ tunable_light }}\"\n    attribute: color_temp_kelvin\nconditions:\n  - condition: time\n    after: \"20:00:00\"\n    before: \"23:59:00\"\nactions:\n  - variables:\n      kelvin: \"{{ state_attr('{{ tunable_light }}', 'color_temp_kelvin') | float(3000) }}\"\n      clamped_k: \"{{ [[kelvin, 2000] | max, 5000] | min }}\"\n      target_c: \"{{ (18.0 + ((clamped_k - 2000) / 3000) * 3.0) | round(1) }}\"\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: \"{{ target_c }}\"\n      hvac_mode: heat_cool\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "bedroom_co2_prebed_alert",
+      "title": "Air the bedroom before bed (CO2)",
+      "tier": "everyday",
+      "what_it_does": "Checks bedroom carbon dioxide when the sleep pad turns on in the evening and sends a reminder to ventilate the room if CO2 is above 1000 ppm.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "co2_sensor",
+          "description": "A carbon dioxide sensor (ppm)",
+          "domain": "sensor",
+          "device_class": "carbon_dioxide"
+        },
+        {
+          "slot": "notify_target",
+          "description": "A notification entity or notify service",
+          "domain": "notify",
+          "exclude_entity_ids": [
+            "notify.persistent_notification",
+            "notify.send_message",
+            "notify.notify"
+          ]
+        }
+      ],
+      "optional": [
+        {
+          "slot": "room_humidity",
+          "description": "A bedroom humidity sensor to include in the air-quality note",
+          "domain": "sensor",
+          "device_class": "humidity"
+        }
+      ],
+      "automation_template": "alias: \"Somnus Air the Bedroom Before Bed\"\ndescription: \"Notify to ventilate the bedroom when evening CO2 exceeds 1000 ppm.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: state\n    entity_id: \"{{ somnus_climate }}\"\n    to: \"heat_cool\"\nconditions:\n  - condition: time\n    after: \"20:00:00\"\n    before: \"23:59:00\"\n  - condition: numeric_state\n    entity_id: \"{{ co2_sensor }}\"\n    above: 1000\nactions:\n  - action: \"{{ notify_target }}\"\n    data:\n      title: Bedroom CO2 is elevated\n      message: >-\n        Bedroom CO2 is {{ states('{{ co2_sensor }}') }} ppm. Consider cracking a window\n        before sleeping.\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "goodnight_room_routine",
+      "title": "Bed on puts the room to sleep",
+      "tier": "everyday",
+      "what_it_does": "Uses turning the sleep pad on at bedtime as the trigger to turn off bedroom lights, and optionally close blinds or quiet bedroom air devices.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "bedroom_light",
+          "description": "A bedroom light to turn off when the pad turns on for bed",
+          "domain": "light",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        }
+      ],
+      "optional": [
+        {
+          "slot": "bedroom_cover",
+          "description": "Bedroom blinds or shades to close at bedtime",
+          "domain": "cover",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        },
+        {
+          "slot": "bedroom_fan",
+          "description": "A bedroom fan or air purifier to adjust at bedtime",
+          "domain": "fan"
+        },
+        {
+          "slot": "bedroom_humidifier",
+          "description": "A bedroom humidifier to enable at bedtime",
+          "domain": "humidifier"
+        }
+      ],
+      "automation_template": "alias: \"Somnus Goodnight Room Routine\"\ndescription: \"Turn off bedroom lights when the sleep pad starts after 21:00.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: state\n    entity_id: \"{{ somnus_climate }}\"\n    to: \"heat_cool\"\nconditions:\n  - condition: time\n    after: \"21:00:00\"\n    before: \"02:00:00\"\nactions:\n  - action: light.turn_off\n    target:\n      entity_id: \"{{ bedroom_light }}\"\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "too_hot_button",
+      "title": "Too-hot bedside cooling boost",
+      "tier": "everyday",
+      "what_it_does": "Pressing a bedside button immediately drops the pad target by 3 °C for 30 minutes (clamped safely to 12.0 °C) and then restores the prior target.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "bedside_button",
+          "description": "A button, event, or input_button entity whose name says it is by the bed or meant for cooling (bed, sleep, nightstand, cool, hot, boost)",
+          "domain": [
+            "button",
+            "event",
+            "input_button"
+          ],
+          "name_keywords": [
+            "bed",
+            "sleep",
+            "nightstand",
+            "cool",
+            "hot",
+            "boost"
+          ],
+          "exclude_entity_ids": [
+            "event.backup_automatic_backup"
+          ]
+        }
+      ],
+      "optional": [
+        {
+          "slot": "bedroom_light",
+          "description": "Bedroom light for subtle visual acknowledgement",
+          "domain": "light",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        }
+      ],
+      "automation_template": "alias: \"Somnus Too-Hot Cooling Boost\"\ndescription: \"Drop pad temperature by 3 C for 30 minutes when the button is pressed.\"\ninitial_state: false\nmode: restart\ntriggers:\n  - trigger: state\n    entity_id: \"{{ bedside_button }}\"\nactions:\n  - variables:\n      prev_temp: \"{{ state_attr('{{ somnus_climate }}', 'temperature') | float(19.0) }}\"\n      boost_temp: \"{{ [prev_temp - 3.0, 12.0] | max | round(1) }}\"\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: \"{{ boost_temp }}\"\n      hvac_mode: heat_cool\n  - delay:\n      minutes: 30\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: \"{{ prev_temp }}\"\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "hot_night_forecast_precool",
+      "title": "Hot night ahead forecast precool",
+      "tier": "everyday",
+      "what_it_does": "Checks your weather entity in the evening and starts cooling the pad earlier and colder on hot summer nights.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "weather_entity",
+          "description": "A Home Assistant weather entity reporting outside temperature",
+          "domain": "weather"
+        }
+      ],
+      "optional": [
+        {
+          "slot": "room_temperature",
+          "description": "A bedroom temperature sensor as a secondary trigger condition",
+          "domain": "sensor",
+          "device_class": "temperature"
+        },
+        {
+          "slot": "person",
+          "description": "Person entity to run only when home",
+          "domain": "person"
+        },
+        {
+          "slot": "notify_target",
+          "description": "Notification target to let you know early cooling started",
+          "domain": "notify",
+          "exclude_entity_ids": [
+            "notify.persistent_notification",
+            "notify.send_message",
+            "notify.notify"
+          ]
+        }
+      ],
+      "automation_template": "alias: \"Somnus Hot Night Forecast Precool\"\ndescription: \"Start cooling early at 20:30 when evening outside temperature is high.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: time\n    at: \"20:30:00\"\nconditions:\n  - condition: numeric_state\n    entity_id: \"{{ weather_entity }}\"\n    attribute: temperature\n    above: 24\nactions:\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: 16.5\n      hvac_mode: heat_cool\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "calendar_shift_wakeup",
+      "title": "Calendar-driven early wake-up",
+      "tier": "showpiece",
+      "what_it_does": "Warms the sleep pad ahead of early calendar events (such as flights or early shifts) so wake-up warming adapts automatically to changing schedules.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [
+        {
+          "slot": "calendar_entity",
+          "description": "A Home Assistant calendar entity",
+          "domain": "calendar"
+        }
+      ],
+      "optional": [
+        {
+          "slot": "bedroom_light",
+          "description": "Bedroom light to pair with early wake-up",
+          "domain": "light",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        },
+        {
+          "slot": "bedroom_cover",
+          "description": "Bedroom blinds or shades to open at wake time",
+          "domain": "cover",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        }
+      ],
+      "automation_template": "alias: \"Somnus Calendar Early Wake-Up\"\ndescription: \"Warm the pad 45 minutes before early calendar events matching keywords.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: calendar\n    entity_id: \"{{ calendar_entity }}\"\n    event: start\n    offset: \"-00:45:00\"\nconditions:\n  - condition: template\n    value_template: >-\n      {% set title = trigger.calendar_event.summary | default('') | lower %}\n      {{ 'flight' in title or 'shift' in title or 'early' in title }}\nactions:\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: 35.0\n      hvac_mode: heat_cool\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": false
+    },
+    {
+      "id": "smooth_transition_curve_v0_2",
+      "title": "Native smooth-transition night curve (v0.2)",
+      "tier": "experimental",
+      "what_it_does": "Uses the planned v0.2 somnus.set_temperature transition action to smoothly ramp bed temperature in 0.5 C steps and automatically cancel if a manual change is made.",
+      "somnus_entities": [
+        "climate"
+      ],
+      "requires": [],
+      "optional": [
+        {
+          "slot": "person",
+          "description": "Person entity to gate the curve on being home",
+          "domain": "person"
+        }
+      ],
+      "automation_template": "alias: \"Somnus Smooth Transition Wake Ramp (v0.2)\"\ndescription: \"Requires Somnus integration v0.2 somnus.set_temperature transition action.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: time\n    at: \"06:15:00\"\nactions:\n  - action: somnus.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: 36.0\n      transition: 30\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": true
+    },
+    {
+      "id": "pad_native_presence_nightlight_v0_2",
+      "title": "No-hardware bed-exit nightlight (v0.2)",
+      "tier": "experimental",
+      "what_it_does": "Uses the planned v0.2 experimental in-pad bed-occupied binary sensor (derived from water temperature dynamics) to trigger a bedroom nightlight with no extra sensor.",
+      "somnus_entities": [
+        "climate",
+        "temperature"
+      ],
+      "requires": [
+        {
+          "slot": "bedroom_light",
+          "description": "A light in a bedroom area to use as a dim nightlight",
+          "domain": "light",
+          "area_keywords": [
+            "bedroom",
+            "master",
+            "sleep"
+          ]
+        }
+      ],
+      "optional": [
+        {
+          "slot": "bedroom_lux",
+          "description": "An illuminance sensor to avoid triggering when the room is bright",
+          "domain": "sensor",
+          "device_class": "illuminance"
+        }
+      ],
+      "automation_template": "alias: \"Somnus Pad-Native Bed-Exit Nightlight (v0.2)\"\ndescription: \"Requires Somnus integration v0.2 experimental bed-occupied binary sensor.\"\ninitial_state: false\nmode: restart\ntriggers:\n  - trigger: state\n    entity_id: \"binary_sensor.somnus_sleep_pad_bed_occupied\"\n    from: \"on\"\n    to: \"off\"\nconditions:\n  - condition: time\n    after: \"21:30:00\"\n    before: \"07:00:00\"\nactions:\n  - action: light.turn_on\n    target:\n      entity_id: \"{{ bedroom_light }}\"\n    data:\n      brightness_pct: 5\n",
+      "default_enabled": false,
+      "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
+      "needs_v0_2": true
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "domain": "somnus",
+  "name": "Somnus Lab",
+  "codeowners": ["@johnmarktaylor91"],
+  "config_flow": true,
+  "dhcp": [
+    {
+      "hostname": "somnuslabsleeppad*"
+    },
+    {
+      "registered_devices": true
+    }
+  ],
+  "documentation": "https://github.com/johnmarktaylor91/ha-somnus",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/johnmarktaylor91/ha-somnus/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,77 @@
+blueprint:
+  name: Somnus Turn Off When Away
+  description: >-
+    Turn off one or more Somnus Sleep Pad climate entities when a person leaves
+    home or a zone empties.
+  domain: automation
+  homeassistant:
+    min_version: 2026.10.0
+  input:
+    presence_entity:
+      name: Person or Zone
+      description: >-
+        A person entity (turns off when leaving home) or a zone entity
+        (turns off when state becomes 0).
+      selector:
+        entity:
+          filter:
+            - domain: person
+            - domain: zone
+    climate_entities:
+      name: Sleep Pad Zone(s)
+      description: The Somnus climate entities to turn off.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: climate
+              integration: somnus
+    for_minutes:
+      name: Delay (Minutes)
+      description: Wait this many minutes after departure before turning off.
+      default: 10
+      selector:
+        number:
+          min: 0
+          max: 120
+          step: 1
+          unit_of_measurement: min
+
+mode: single
+
+variables:
+  presence_entity_id: !input presence_entity
+
+triggers:
+  - trigger: state
+    entity_id: !input presence_entity
+    from: "home"
+    not_to:
+      - "home"
+      - "unknown"
+      - "unavailable"
+    for:
+      minutes: !input for_minutes
+  - trigger: state
+    entity_id: !input presence_entity
+    to: "0"
+    not_from:
+      - "unknown"
+      - "unavailable"
+    for:
+      minutes: !input for_minutes
+
+conditions:
+  - condition: template
+    value_template: >-
+      {% set current = states(presence_entity_id) %}
+      {% if presence_entity_id.startswith('zone.') %}
+        {{ current == '0' }}
+      {% else %}
+        {{ current not in ['home', 'unknown', 'unavailable'] }}
+      {% endif %}
+
+actions:
+  - action: climate.turn_off
+    target:
+      entity_id: !input climate_entities

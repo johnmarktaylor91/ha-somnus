@@ -1,0 +1,158 @@
+# Second seeded Home Assistant configuration for the Somnus agent setup kit e2e harness.
+# It differs from seed-config in ways that test whether suggestions fit the home:
+# US customary units (Fahrenheit), a bedroom whose area is named "Primary Suite" and
+# whose entities do not say "bedroom", no occupancy sensor, no wearable sensors, a
+# dimmable light without color temperature, a second person for a dual-zone pad, and
+# a button that has nothing to do with the bed.
+
+default_config:
+
+homeassistant:
+  unit_system: us_customary
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+person:
+  - name: Demo Partner
+    id: demo_partner
+
+input_boolean:
+  mock_suite_lamp:
+    name: Mock Suite Lamp Power
+    initial: true
+  mock_suite_blinds:
+    name: Mock Suite Blinds Open
+    initial: false
+  mock_heater_switch:
+    name: Mock HVAC Heater
+    initial: false
+
+input_number:
+  mock_suite_temp:
+    name: Mock Suite Temperature
+    min: 50
+    max: 95
+    step: 0.1
+    initial: 71.6
+    unit_of_measurement: "°F"
+  mock_suite_humidity:
+    name: Mock Suite Humidity
+    min: 10
+    max: 95
+    step: 1
+    initial: 44
+    unit_of_measurement: "%"
+  mock_suite_co2:
+    name: Mock Suite CO2
+    min: 400
+    max: 2500
+    step: 10
+    initial: 910
+    unit_of_measurement: "ppm"
+  mock_suite_lamp_brightness:
+    name: Mock Suite Lamp Brightness
+    min: 0
+    max: 255
+    step: 1
+    initial: 140
+
+input_datetime:
+  mock_next_alarm:
+    name: Mock Next Alarm
+    has_date: true
+    has_time: true
+    initial: "2026-12-11 06:15:00"
+
+input_button:
+  doorbell_chime_test:
+    name: Doorbell Chime Test
+
+climate:
+  - platform: generic_thermostat
+    name: Home Thermostat
+    unique_id: mock_home_thermostat
+    heater: input_boolean.mock_heater_switch
+    target_sensor: sensor.suite_temperature
+    min_temp: 59
+    max_temp: 79
+    target_temp: 68
+
+notify:
+  - platform: group
+    name: mobile_app_demo_phone
+    services:
+      - action: persistent_notification
+
+template:
+  - sensor:
+      - name: Suite Temperature
+        unique_id: mock_suite_temperature_sensor
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°F"
+        state: "{{ states('input_number.mock_suite_temp') | float(71.0) }}"
+
+      - name: Suite Humidity
+        unique_id: mock_suite_humidity_sensor
+        device_class: humidity
+        state_class: measurement
+        unit_of_measurement: "%"
+        state: "{{ states('input_number.mock_suite_humidity') | float(45) }}"
+
+      - name: Suite CO2
+        unique_id: mock_suite_co2_sensor
+        device_class: carbon_dioxide
+        state_class: measurement
+        unit_of_measurement: "ppm"
+        state: "{{ states('input_number.mock_suite_co2') | int(800) }}"
+
+      - name: Phone Next Alarm
+        unique_id: mock_phone_next_alarm_sensor
+        device_class: timestamp
+        state: >-
+          {% set ts = state_attr('input_datetime.mock_next_alarm', 'timestamp') %}
+          {{ (ts | float(0)) | timestamp_utc | replace(' ', 'T') if ts else none }}
+
+  - light:
+      - name: Suite Lamp
+        unique_id: mock_suite_lamp_light
+        state: "{{ is_state('input_boolean.mock_suite_lamp', 'on') }}"
+        level: "{{ states('input_number.mock_suite_lamp_brightness') | int(140) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.mock_suite_lamp
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.mock_suite_lamp
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.mock_suite_lamp_brightness
+            data:
+              value: "{{ brightness }}"
+
+  - cover:
+      - name: Suite Blinds
+        unique_id: mock_suite_blinds_cover
+        device_class: blind
+        state: "{{ 'open' if is_state('input_boolean.mock_suite_blinds', 'on') else 'closed' }}"
+        open_cover:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.mock_suite_blinds
+        close_cover:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.mock_suite_blinds
+
+  - weather:
+      - name: Home Weather
+        unique_id: mock_home_weather
+        condition: "clear-night"
+        temperature: "78"
+        temperature_unit: "°F"
+        humidity: "55"

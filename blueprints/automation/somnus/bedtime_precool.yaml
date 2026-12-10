@@ -1,0 +1,55 @@
+blueprint:
+  name: Somnus Bedtime Precool
+  description: >-
+    Set a Somnus Sleep Pad zone to a target temperature and turn it on at a
+    scheduled bedtime.
+  domain: automation
+  homeassistant:
+    min_version: 2026.10.0
+  input:
+    climate_entity:
+      name: Sleep Pad Zone
+      description: The Somnus climate entity to precool.
+      selector:
+        entity:
+          filter:
+            - domain: climate
+              integration: somnus
+    bedtime:
+      name: Precool Time
+      description: Time of day to start precooling the pad.
+      default: "22:00:00"
+      selector:
+        time: {}
+    target_temperature:
+      name: Target Temperature
+      description: >-
+        Target water temperature in your Home Assistant temperature unit
+        (clamped to the entity's min_temp and max_temp limits).
+      selector:
+        number:
+          mode: box
+          step: 0.5
+
+mode: single
+
+variables:
+  pad_entity: !input climate_entity
+  requested_temp: !input target_temperature
+
+triggers:
+  - trigger: time
+    at: !input bedtime
+
+actions:
+  - action: climate.set_temperature
+    target:
+      entity_id: !input climate_entity
+    data:
+      temperature: >-
+        {% set lo = state_attr(pad_entity, 'min_temp') | float %}
+        {% set hi = state_attr(pad_entity, 'max_temp') | float %}
+        {{ [[requested_temp | float, lo] | max, hi] | min }}
+  - action: climate.turn_on
+    target:
+      entity_id: !input climate_entity

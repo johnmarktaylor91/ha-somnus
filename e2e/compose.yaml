@@ -1,0 +1,50 @@
+# End-to-end harness for the Somnus Home Assistant agent setup kit.
+# Home Assistant binds strictly to 127.0.0.1; somnus-fake (198.51.100.10) is reachable only on
+# the private Docker bridge network (never published on any host interface).
+name: somnus-e2e
+
+services:
+  somnus-fake:
+    build:
+      context: ..
+      dockerfile: e2e/Dockerfile.fake
+    container_name: somnus-e2e-fake-pad
+    networks:
+      somnus-e2e-net:
+        # Fixed address: the integration accepts IP addresses only.
+        ipv4_address: 198.51.100.10
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/state', timeout=2)",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 2s
+
+  homeassistant:
+    # The integration is not baked in, so the harness exercises a manual install.
+    image: ghcr.io/home-assistant/home-assistant:2026.10.4
+    container_name: somnus-e2e-ha
+    depends_on:
+      somnus-fake:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${HA_PORT:-8123}:8123"
+    volumes:
+      - ./runtime-config:/config
+    environment:
+      TZ: UTC
+    networks:
+      - somnus-e2e-net
+
+networks:
+  somnus-e2e-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 198.51.100.0/24

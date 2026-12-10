@@ -1,0 +1,117 @@
+blueprint:
+  name: Somnus Warm Wake-up Ramp
+  description: >-
+    Gradually raise a Somnus Sleep Pad zone toward a warm wake-up temperature
+    over a chosen duration before your wake time. Enabling or reloading this
+    automation less than one minute before the ramp starts skips that morning's
+    ramp because Home Assistant evaluates time-based template triggers at the
+    start of each minute.
+  domain: automation
+  homeassistant:
+    min_version: 2026.10.0
+  input:
+    climate_entity:
+      name: Sleep Pad Zone
+      description: The Somnus climate entity to warm before wake-up.
+      selector:
+        entity:
+          filter:
+            - domain: climate
+              integration: somnus
+    wake_time:
+      name: Wake Time
+      description: >-
+        Target wake-up time. Warming begins Ramp Duration minutes earlier so the
+        final target temperature is reached at this time.
+      default: "07:00:00"
+      selector:
+        time: {}
+    target_temperature:
+      name: Warm Target Temperature
+      description: >-
+        Final wake-up target temperature in your Home Assistant temperature unit
+        (clamped to the entity's min_temp and max_temp limits).
+      selector:
+        number:
+          mode: box
+          step: 0.5
+    ramp_minutes:
+      name: Ramp Duration (Minutes)
+      description: Number of minutes over which to step up the temperature.
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 120
+          step: 5
+          unit_of_measurement: min
+    steps:
+      name: Ramp Steps
+      description: Number of intermediate temperature steps during the ramp.
+      default: 6
+      selector:
+        number:
+          min: 1
+          max: 20
+          step: 1
+
+mode: restart
+
+trigger_variables:
+  wake_time_input: !input wake_time
+  ramp_minutes_input: !input ramp_minutes
+
+variables:
+  pad_entity: !input climate_entity
+  end_temp: !input target_temperature
+  wake_time_str: !input wake_time
+  total_minutes: !input ramp_minutes
+  step_count: !input steps
+  start_temp: >-
+    {{ state_attr(pad_entity, 'temperature') | float(state_attr(pad_entity, 'min_temp') | float) }}
+  wake_ts: >-
+    {% set now_ts = as_timestamp(now()) %}
+    {% set wake_today = today_at(wake_time_str) %}
+    {% set wake_dt = wake_today if as_timestamp(wake_today) > now_ts else wake_today + timedelta(days=1) %}
+    {{ as_timestamp(wake_dt) }}
+  ramp_start_ts: "{{ (wake_ts | float) - (total_minutes | float) * 60 }}"
+
+triggers:
+  - trigger: template
+    value_template: >-
+      {% set now_min_ts = as_timestamp(now().replace(second=0, microsecond=0)) %}
+      {% set ramp_s = (ramp_minutes_input | float) * 60 %}
+      {% set wake_today = today_at(wake_time_input) %}
+      {% set wake_dt = wake_today if as_timestamp(wake_today) > now_min_ts else wake_today + timedelta(days=1) %}
+      {% set start_ts = as_timestamp(wake_dt) - ramp_s %}
+      {{ 0 <= (start_ts - now_min_ts) < 60 }}
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ (ramp_start_ts | float) > as_timestamp(now()) }}"
+    then:
+      - delay:
+          seconds: "{{ [(ramp_start_ts | float) - as_timestamp(now()), 0] | max }}"
+  - action: climate.turn_on
+    target:
+      entity_id: !input climate_entity
+  - repeat:
+      count: "{{ step_count | int }}"
+      sequence:
+        - delay:
+            seconds: >-
+              {% set start_ts = ramp_start_ts | float %}
+              {% set deadline = start_ts + (((wake_ts | float) - start_ts) * repeat.index / (step_count | int)) %}
+              {{ [deadline - as_timestamp(now()), 0] | max }}
+        - variables:
+            next_temp: >-
+              {{ (start_temp + (end_temp - start_temp) * (repeat.index / (step_count | int))) | round(1) }}
+        - action: climate.set_temperature
+          target:
+            entity_id: !input climate_entity
+          data:
+            temperature: >-
+              {% set lo = state_attr(pad_entity, 'min_temp') | float %}
+              {% set hi = state_attr(pad_entity, 'max_temp') | float %}
+              {{ [[next_temp | float, lo] | max, hi] | min }}

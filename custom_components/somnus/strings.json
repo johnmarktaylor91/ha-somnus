@@ -1,0 +1,202 @@
+{
+  "config": {
+    "flow_title": "Somnus Sleep Pad ({host})",
+    "step": {
+      "user": {
+        "title": "Connect to Somnus Sleep Pad",
+        "description": "Enter the IP address of your Somnus Sleep Pad. Enable the Local HTTP API in the Somnus app first. A DHCP reservation in your router keeps each pad at a fixed IP address so you do not have to confirm address changes in Repairs.",
+        "data": {
+          "host": "IP address",
+          "port": "Port",
+          "zone_mode": "Zone mode"
+        },
+        "data_description": {
+          "host": "The IP address of your Somnus Sleep Pad (for example, 192.0.2.50). You can find it in your router's list of connected devices.",
+          "port": "The Local HTTP API port configured in the Somnus app (default 8080).",
+          "zone_mode": "Match the zone mode configured in the Somnus app. Single zone controls the whole bed from Zone 1; dual zone controls both sides independently."
+        }
+      },
+      "discovery_confirm": {
+        "title": "Discovered Somnus Sleep Pad",
+        "description": "Do you want to set up the Somnus Sleep Pad discovered at {host}? A DHCP reservation in your router keeps each pad at a fixed IP address so you do not have to confirm address changes in Repairs.",
+        "data": {
+          "port": "Port",
+          "zone_mode": "Zone mode"
+        },
+        "data_description": {
+          "port": "The Local HTTP API port configured in the Somnus app (default 8080).",
+          "zone_mode": "Match the zone mode configured in the Somnus app. Single zone controls the whole bed from Zone 1; dual zone controls both sides independently."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Somnus Sleep Pad",
+        "description": "Update the IP address or port for your Somnus Sleep Pad.",
+        "data": {
+          "host": "IP address",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "The IP address of your Somnus Sleep Pad (for example, 192.0.2.50). You can find it in your router's list of connected devices.",
+          "port": "The Local HTTP API port configured in the Somnus app (default 8080)."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the Somnus Sleep Pad.",
+      "entry_changed": "This pad's connection state changed while this form was open. Check the current address and submit again.",
+      "invalid_ip": "Enter the pad's IP address, for example 192.0.2.50. You can find it in your router's list of connected devices.",
+      "not_somnus": "The device responded, but it does not appear to be a working Somnus Sleep Pad local API.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "Device is already configured.",
+      "already_in_progress": "Configuration flow is already in progress.",
+      "discovery_outdated": "This pad's address changed since it was found; wait for it to be found again.",
+      "entry_changed": "This pad's state changed while this dialog was open. Reopen settings if you still need to change it.",
+      "reconfigure_successful": "Re-configuration was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Somnus Sleep Pad options",
+        "description": "Choose the zone mode matching your Somnus app configuration.",
+        "data": {
+          "zone_mode": "Zone mode"
+        },
+        "data_description": {
+          "zone_mode": "Match the zone mode configured in the Somnus app. Switching from dual zone to single zone removes Zone 2 entities."
+        }
+      }
+    }
+  },
+  "selector": {
+    "zone_mode": {
+      "options": {
+        "single": "Single zone",
+        "dual": "Dual zone"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "fault": {
+        "name": "Fault"
+      },
+      "water_low": {
+        "name": "Water low"
+      },
+      "zone_1_water_low": {
+        "name": "Zone 1 water low"
+      },
+      "zone_2_water_low": {
+        "name": "Zone 2 water low"
+      }
+    },
+    "climate": {
+      "zone_1": {
+        "name": "Zone 1"
+      },
+      "zone_2": {
+        "name": "Zone 2"
+      }
+    },
+    "sensor": {
+      "temperature": {
+        "name": "Temperature"
+      },
+      "zone_1_temperature": {
+        "name": "Zone 1 temperature"
+      },
+      "zone_2_temperature": {
+        "name": "Zone 2 temperature"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Unable to communicate with the Somnus Sleep Pad."
+    },
+    "request_rejected": {
+      "message": "The Somnus Sleep Pad rejected the request: {error}"
+    },
+    "device_error": {
+      "message": "The Somnus Sleep Pad reported an internal error: {error}"
+    },
+    "invalid_response": {
+      "message": "The Somnus Sleep Pad returned an invalid response."
+    },
+    "invalid_value": {
+      "message": "The requested value is invalid for the Somnus Sleep Pad."
+    },
+    "unsupported_hvac_mode": {
+      "message": "Unsupported HVAC mode: {hvac_mode}."
+    },
+    "zone_mode_violation": {
+      "message": "Zone 2 cannot be controlled while the integration is configured in single-zone mode."
+    },
+    "address_suspended": {
+      "message": "Control of this Somnus Sleep Pad is paused because DHCP saw another pad at its address or saw this pad at another address. Confirm its address in Repairs or Reconfigure, or remove it if the pad is gone."
+    },
+    "invalid_ip_address": {
+      "message": "This Somnus Sleep Pad entry does not have a valid IP address. Use Reconfigure to enter the pad's IP address, for example 192.0.2.50."
+    },
+    "endpoint_changed": {
+      "message": "Command was not sent because the Somnus Sleep Pad's network address changed. Wait for Home Assistant to reload the integration and try again."
+    }
+  },
+  "issues": {
+    "water_low": {
+      "title": "Somnus Sleep Pad water level is low",
+      "description": "Your Somnus Sleep Pad has reported a low water level on consecutive polls. Refill the water reservoir according to the Somnus manual; this issue clears automatically once the level recovers."
+    },
+    "device_fault": {
+      "title": "Somnus Sleep Pad reported a device fault",
+      "description": "Your Somnus Sleep Pad has reported a hardware or firmware fault on consecutive polls. Check the unit and the Somnus app for details; this issue clears automatically once the fault clears."
+    },
+    "address_suspended": {
+      "title": "Control of Somnus Sleep Pad \"{entry}\" is paused",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resume or remove {entry}",
+            "description": "Home Assistant saw another Somnus Sleep Pad at {entry}'s address, or saw {entry} at a new address. Control and polling are paused so commands cannot reach the wrong pad. Confirm the address to resume control, or remove this entry if the pad is gone. A DHCP reservation in your router avoids future pauses.",
+            "menu_options": {
+              "use_last_seen": "Use the address {last_seen_host} where this pad was last seen",
+              "enter_address": "Enter the address",
+              "remove": "This pad is gone: remove it"
+            }
+          },
+          "enter_address": {
+            "title": "Enter IP address for {entry}",
+            "description": "Enter the current IP address and port of {entry}. Home Assistant will test the connection before resuming control.",
+            "data": {
+              "host": "IP address",
+              "port": "Port"
+            },
+            "data_description": {
+              "host": "The IP address of your Somnus Sleep Pad (for example, 192.0.2.50). You can find it in your router's list of connected devices.",
+              "port": "The Local HTTP API port configured in the Somnus app (default 8080)."
+            }
+          }
+        },
+        "error": {
+          "cannot_connect": "Failed to connect to the Somnus Sleep Pad.",
+          "entry_changed": "This pad's state changed while this form was open. Check the current address and submit again.",
+          "invalid_ip": "Enter the pad's IP address, for example 192.0.2.50. You can find it in your router's list of connected devices.",
+          "not_somnus": "The device responded, but it does not appear to be a working Somnus Sleep Pad local API.",
+          "unknown": "Unexpected error."
+        },
+        "abort": {
+          "already_configured": "Another Somnus Sleep Pad is already using that address. Move or remove that entry first, then try again.",
+          "entry_changed": "This pad's state changed while this dialog was open. Reopen Repairs if control is still paused.",
+          "last_seen_outdated": "That suggested address is no longer current because DHCP saw a newer change. Control stays paused; reopen Repairs to enter the pad's address or remove it."
+        }
+      }
+    },
+    "multiple_pads_need_fixed_addresses": {
+      "title": "Several Somnus Sleep Pads need fixed IP addresses",
+      "description": "You have set up more than one Somnus Sleep Pad. The pad's Local API does not report a serial number, so Home Assistant cannot check which pad answers at an address. Without a fixed IP address (a DHCP reservation in your router) for each pad, one pad's thermostat actions and automations could reach the other pad if two pads trade addresses. Somnus Lab pauses control when DHCP shows a conflict so you can confirm each pad's IP address in Repairs, but Home Assistant can leave a same-address return unreported when the pad's DHCP details have not changed."
+    }
+  }
+}

@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "somnus-local"
+version = "0.1.0"
+description = "Async Python client for the Somnus sleep pad local HTTP API"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.14"
+dependencies = ["aiohttp>=3.9"]
+
+[project.urls]
+Homepage = "https://github.com/johnmarktaylor91/ha-somnus"
+Issues = "https://github.com/johnmarktaylor91/ha-somnus/issues"
+
+[tool.setuptools]
+packages = ["somnus_local"]
+
+# The client library ships inside the integration, so Home Assistant needs no package download.
+[tool.setuptools.package-dir]
+somnus_local = "custom_components/somnus/somnus_local"
+
+[tool.setuptools.package-data]
+somnus_local = ["py.typed"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"somnus_fake/**" = ["E501", "I001"]
+"tests/fake/**" = ["E501", "I001"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["somnus_fake", "custom_components"]
+force-sort-within-sections = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true

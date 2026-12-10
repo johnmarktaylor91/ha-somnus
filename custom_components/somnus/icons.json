@@ -1,0 +1,61 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "fault": {
+        "default": "mdi:alert-circle",
+        "state": {
+          "off": "mdi:check-circle-outline"
+        }
+      },
+      "water_low": {
+        "default": "mdi:water-alert",
+        "state": {
+          "off": "mdi:water-check"
+        }
+      },
+      "zone_1_water_low": {
+        "default": "mdi:water-alert",
+        "state": {
+          "off": "mdi:water-check"
+        }
+      },
+      "zone_2_water_low": {
+        "default": "mdi:water-alert",
+        "state": {
+          "off": "mdi:water-check"
+        }
+      }
+    },
+    "climate": {
+      "climate": {
+        "default": "mdi:bed",
+        "state": {
+          "off": "mdi:bed-outline"
+        }
+      },
+      "zone_1": {
+        "default": "mdi:bed",
+        "state": {
+          "off": "mdi:bed-outline"
+        }
+      },
+      "zone_2": {
+        "default": "mdi:bed",
+        "state": {
+          "off": "mdi:bed-outline"
+        }
+      }
+    },
+    "sensor": {
+      "temperature": {
+        "default": "mdi:thermometer-water"
+      },
+      "zone_1_temperature": {
+        "default": "mdi:thermometer-water"
+      },
+      "zone_2_temperature": {
+        "default": "mdi:thermometer-water"
+      }
+    }
+  }
+}

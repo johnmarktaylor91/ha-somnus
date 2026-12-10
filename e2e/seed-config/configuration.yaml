@@ -1,0 +1,195 @@
+# Seeded Home Assistant configuration for the Somnus agent setup kit e2e harness.
+# Uses only built-in platforms to simulate a realistic home without real hardware.
+
+default_config:
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+input_boolean:
+  mock_bedroom_occupancy:
+    name: Mock Bedroom Occupancy
+    initial: true
+  mock_bedroom_lamp:
+    name: Mock Bedroom Lamp Power
+    initial: true
+  mock_bedroom_shades:
+    name: Mock Bedroom Shades Open
+    initial: false
+  mock_heater_switch:
+    name: Mock HVAC Heater
+    initial: false
+
+input_number:
+  mock_bedroom_temp:
+    name: Mock Bedroom Temperature
+    min: 10
+    max: 35
+    step: 0.1
+    initial: 21.8
+    unit_of_measurement: "°C"
+  mock_bedroom_humidity:
+    name: Mock Bedroom Humidity
+    min: 10
+    max: 95
+    step: 1
+    initial: 47
+    unit_of_measurement: "%"
+  mock_bedroom_co2:
+    name: Mock Bedroom CO2
+    min: 400
+    max: 2500
+    step: 10
+    initial: 890
+    unit_of_measurement: "ppm"
+  mock_bedroom_lamp_brightness:
+    name: Mock Bedroom Lamp Brightness
+    min: 0
+    max: 255
+    step: 1
+    initial: 160
+  mock_bedroom_lamp_mireds:
+    name: Mock Bedroom Lamp Mireds
+    min: 153
+    max: 500
+    step: 1
+    initial: 370
+  mock_wearable_heart_rate:
+    name: Mock Wearable Heart Rate
+    min: 40
+    max: 140
+    step: 1
+    initial: 62
+    unit_of_measurement: "bpm"
+  mock_wearable_readiness:
+    name: Mock Wearable Readiness
+    min: 0
+    max: 100
+    step: 1
+    initial: 74
+
+input_datetime:
+  mock_next_alarm:
+    name: Mock Next Alarm
+    has_date: true
+    has_time: true
+    initial: "2026-12-11 06:45:00"
+
+input_button:
+  bedside_cooling_boost:
+    name: Bedside Cooling Boost
+
+climate:
+  - platform: generic_thermostat
+    name: Home Thermostat
+    unique_id: mock_home_thermostat
+    heater: input_boolean.mock_heater_switch
+    target_sensor: sensor.bedroom_temperature
+    min_temp: 15
+    max_temp: 26
+    target_temp: 20.0
+
+notify:
+  - platform: group
+    name: mobile_app_demo_phone
+    services:
+      - action: persistent_notification
+
+template:
+  - binary_sensor:
+      - name: Bedroom Occupancy
+        unique_id: mock_bedroom_occupancy_sensor
+        device_class: occupancy
+        state: "{{ is_state('input_boolean.mock_bedroom_occupancy', 'on') }}"
+
+  - sensor:
+      - name: Bedroom Temperature
+        unique_id: mock_bedroom_temperature_sensor
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        state: "{{ states('input_number.mock_bedroom_temp') | float(21.5) }}"
+
+      - name: Bedroom Humidity
+        unique_id: mock_bedroom_humidity_sensor
+        device_class: humidity
+        state_class: measurement
+        unit_of_measurement: "%"
+        state: "{{ states('input_number.mock_bedroom_humidity') | float(45) }}"
+
+      - name: Bedroom CO2
+        unique_id: mock_bedroom_co2_sensor
+        device_class: carbon_dioxide
+        state_class: measurement
+        unit_of_measurement: "ppm"
+        state: "{{ states('input_number.mock_bedroom_co2') | int(800) }}"
+
+      - name: Wearable Heart Rate
+        unique_id: mock_wearable_heart_rate_sensor
+        state_class: measurement
+        unit_of_measurement: "bpm"
+        state: "{{ states('input_number.mock_wearable_heart_rate') | int(60) }}"
+
+      - name: Wearable Readiness Score
+        unique_id: mock_wearable_readiness_sensor
+        state_class: measurement
+        state: "{{ states('input_number.mock_wearable_readiness') | int(75) }}"
+
+      - name: Phone Next Alarm
+        unique_id: mock_phone_next_alarm_sensor
+        device_class: timestamp
+        state: >-
+          {% set ts = state_attr('input_datetime.mock_next_alarm', 'timestamp') %}
+          {{ (ts | float(0)) | timestamp_utc | replace(' ', 'T') if ts else none }}
+
+  - light:
+      - name: Bedroom Lamp
+        unique_id: mock_bedroom_lamp_light
+        state: "{{ is_state('input_boolean.mock_bedroom_lamp', 'on') }}"
+        level: "{{ states('input_number.mock_bedroom_lamp_brightness') | int(160) }}"
+        temperature: "{{ states('input_number.mock_bedroom_lamp_mireds') | int(370) }}"
+        min_mireds: 153
+        max_mireds: 500
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.mock_bedroom_lamp
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.mock_bedroom_lamp
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.mock_bedroom_lamp_brightness
+            data:
+              value: "{{ brightness }}"
+        set_temperature:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.mock_bedroom_lamp_mireds
+            data:
+              value: "{{ color_temp }}"
+
+  - cover:
+      - name: Bedroom Shades
+        unique_id: mock_bedroom_shades_cover
+        device_class: shade
+        state: "{{ 'open' if is_state('input_boolean.mock_bedroom_shades', 'on') else 'closed' }}"
+        open_cover:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.mock_bedroom_shades
+        close_cover:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.mock_bedroom_shades
+
+  - weather:
+      - name: Home Weather
+        unique_id: mock_home_weather
+        condition: "clear-night"
+        temperature: "25.5"
+        temperature_unit: "°C"
+        humidity: "55"
