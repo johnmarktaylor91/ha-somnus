@@ -1,6 +1,6 @@
 # Somnus Agent Setup Kit — End-to-End Harness
 
-This harness starts a clean **Home Assistant 2026.10.4** container (`ghcr.io/home-assistant/home-assistant:2026.10.4`) alongside the fake Somnus sleep pad (`somnus_fake`) on a private Docker bridge network so you can test the full setup workflow without touching a real Home Assistant instance or a real sleep pad.
+This harness starts a clean **Home Assistant 2026.12.3** container (`ghcr.io/home-assistant/home-assistant:2026.12.3`) alongside the fake Somnus sleep pad (`somnus_fake`) on a private Docker bridge network so you can test the full setup workflow without touching a real Home Assistant instance or a real sleep pad.
 
 ## Network isolation
 
@@ -52,7 +52,7 @@ From the repository root:
 rm -rf e2e/runtime-config e2e/.state
 cp -r e2e/seed-config e2e/runtime-config
 
-# 2. Build and start Home Assistant 2026.10.4 + fake pad (127.0.0.1 only)
+# 2. Build and start Home Assistant 2026.12.3 + fake pad (127.0.0.1 only)
 docker compose -f e2e/compose.yaml up -d --build
 
 # 3. Onboard non-interactively, create Bedroom area, and save mode-600 token

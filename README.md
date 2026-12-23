@@ -8,13 +8,14 @@ This is a community integration. It is not made by, affiliated with or endorsed 
 
 ## What it does
 
-- Adds the pad to Home Assistant as a thermostat (one per side in dual-zone mode): on, off and a target water temperature from 12.0 °C to 42.3 °C (53.6 °F to 108.1 °F).
-- Shows the current water temperature, and warns you when the water is low or the pad reports a fault.
+- Adds the pad to Home Assistant as a thermostat (one per side in dual-zone mode): on, off and a target water temperature from 12.0 °C to 42.3 °C. In Fahrenheit it uses whole degrees from 54 °F to 108 °F, like the Somnus app.
+- Records the water temperature and the target temperature, so you can graph one against the other.
+- Warns you when the water is low, the pad reports a fault, or the pad has not answered for an hour.
 - Works with pads set to **single zone** or **dual zone** in the Somnus app.
 - Finds the pad on your network by itself, or takes its IP address.
 - Comes with four automation blueprints, and a [setup kit](#setup-with-an-ai-coding-agent) that lets an AI coding agent install it and suggest automations for the devices you already own.
 
-It needs Home Assistant **2026.10.0** or newer. It has been run on one real pad in single-zone mode; dual-zone mode has been tested only against a simulated pad.
+It needs Home Assistant **2026.11.0** or newer. It has been run on one real pad in single-zone mode; dual-zone mode has been tested only against a simulated pad.
 
 ## Security
 
@@ -33,16 +34,22 @@ The pad's Local API has **no password and no encryption**. Once it is on, any de
 
 ## Installation
 
+### Marketplace
+
+[![Open in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=johnmarktaylor91&repository=ha-somnus&category=integration)
+
+The Marketplace is part of Home Assistant. Use the button above, or add the link by hand:
+
+1. Go to **Settings > Marketplace** and choose **Add from link**.
+2. Paste `https://github.com/johnmarktaylor91/ha-somnus` and add it.
+3. Open **Somnus Sleep Pad** and install it.
+4. Restart Home Assistant.
+
+The Marketplace then tells you when a new version is out.
+
 ### HACS
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=johnmarktaylor91&repository=ha-somnus&category=integration)
-
-Use the button above, or add the repository by hand:
-
-1. In HACS, open the three-dot menu and choose **Custom repositories**.
-2. Enter `https://github.com/johnmarktaylor91/ha-somnus`, choose the type **Integration** and select **Add**.
-3. Open **Somnus Sleep Pad** in HACS and select **Download**.
-4. Restart Home Assistant.
+If you already use HACS, add the same link there instead: open the three-dot menu, choose **Custom repositories**, enter the link with the type **Integration**, then download **Somnus Sleep Pad** and restart Home Assistant.
 
 ### Manual
 
@@ -56,6 +63,8 @@ Use the button above, or add the repository by hand:
 
 Open **Settings > Devices & services**. If a Somnus card is waiting there, select it, confirm the port if asked, and choose the zone mode that matches the Somnus app.
 
+Some pads join the network under the name `mpy-esp32s3` instead of a Somnus name. Home Assistant offers a device with that name only if it answers as a pad on port `8080`, so turn on the Local API first. If you use another port, add the pad by hand as described below.
+
 ### If it does not
 
 1. Go to **Settings > Devices & services > Add integration**.
@@ -68,35 +77,39 @@ Open **Settings > Devices & services**. If a Somnus card is waiting there, selec
 ### Changing it later
 
 - **Reconfigure**, in the integration's menu, changes the IP address or port. The new address is tested before it is saved.
-- **Configure** switches between single zone and dual zone. Going from dual to single removes the Zone 2 entities; switching back brings them back with the same unique IDs.
+- **Configure** switches between single zone and dual zone. Going from dual to single removes the Side B entities; switching back brings them back with the same unique IDs.
 
 ## Zone modes
 
 The Somnus local HTTP API does not report whether the pad is configured for single-zone or dual-zone operation in the Somnus app. Choose the mode that matches the app:
 
-- **Single zone** (default): Creates 4 entities. All writes target `side0` only; the integration never sends `side1` writes. The `Water low` diagnostic binary sensor reports on if either side reports low water.
-- **Dual zone**: Creates 7 entities (independent climate, temperature sensor, and water-low binary sensor for Zone 1 and Zone 2, plus the device fault sensor).
+- **Single zone** (default): Creates 5 entities. All writes target `side0` only; the integration never sends `side1` writes. The `Water low` diagnostic binary sensor reports on if either side reports low water.
+- **Dual zone**: Creates 9 entities (independent climate, temperature sensor, target temperature sensor, and water-low binary sensor for Side A and Side B, plus the device fault sensor). Side A is `side0` in the pad's API and Side B is `side1`.
 
 ## Entities
 
-The entity IDs listed below are those created on a **fresh install** with the default device name `Somnus Sleep Pad`. Because single-zone mode and dual-zone Zone 1 share the same unique IDs, switching modes later via **Configure** updates display names while keeping existing Zone 1 entity IDs (for example, an install that started in single mode keeps `climate.somnus_sleep_pad` for Zone 1 after switching to dual mode, and one that started in dual mode keeps `climate.somnus_sleep_pad_zone_1` in single mode).
+The entity IDs listed below are those created on a **fresh install** with the default device name `Somnus Sleep Pad`. Because single-zone mode and dual-zone Side A share the same unique IDs, switching modes later via **Configure** updates display names while keeping existing Side A entity IDs (for example, an install that started in single mode keeps `climate.somnus_sleep_pad` for Side A after switching to dual mode, and one that started in dual mode keeps `climate.somnus_sleep_pad_side_a` in single mode).
 
-### Single-zone mode (4 entities)
+Version 0.1.0 called the two sides Zone 1 and Zone 2. After an update they are shown as Side A and Side B, and their entity IDs stay as they were, so your automations keep working.
+
+### Single-zone mode (5 entities)
 
 | Platform | Entity | Fresh-install Entity ID | Unique ID | Details |
 |---|---|---|---|---|
-| `climate` | Somnus Sleep Pad | `climate.somnus_sleep_pad` | `{entry_id}_side0_climate` | Modes `off`, `heat_cool`; target 12.0-42.3 °C (0.5 °C step, 0.1 °C precision) |
-| `sensor` | Temperature | `sensor.somnus_sleep_pad_temperature` | `{entry_id}_side0_temperature` | Current water temperature in °C (`measurement`, 1 decimal) |
+| `climate` | Somnus Sleep Pad | `climate.somnus_sleep_pad` | `{entry_id}_side0_climate` | Modes `off`, `heat_cool`; target 12.0-42.3 °C in 0.5 °C steps, or 54-108 °F in 1 °F steps |
+| `sensor` | Temperature | `sensor.somnus_sleep_pad_temperature` | `{entry_id}_side0_temperature` | Current water temperature (`measurement`, 1 decimal) |
+| `sensor` | Target temperature | `sensor.somnus_sleep_pad_target_temperature` | `{entry_id}_side0_target_temperature` | Target water temperature (`measurement`, 1 decimal) |
 | `binary_sensor` | Water low | `binary_sensor.somnus_sleep_pad_water_low` | `{entry_id}_side0_water_low` | `problem` diagnostic; on if either side reports low water |
 | `binary_sensor` | Fault | `binary_sensor.somnus_sleep_pad_fault` | `{entry_id}_fault` | `problem` diagnostic; on when pad reports `error: true` |
 
-### Dual-zone mode (7 entities)
+### Dual-zone mode (9 entities)
 
 | Platform | Entity | Fresh-install Entity ID | Unique ID | Details |
 |---|---|---|---|---|
-| `climate` | Zone 1 / Zone 2 | `climate.somnus_sleep_pad_zone_1`, `climate.somnus_sleep_pad_zone_2` | `{entry_id}_side0_climate`, `{entry_id}_side1_climate` | Independent power and target temperature per side |
-| `sensor` | Zone 1 temperature / Zone 2 temperature | `sensor.somnus_sleep_pad_zone_1_temperature`, `sensor.somnus_sleep_pad_zone_2_temperature` | `{entry_id}_side0_temperature`, `{entry_id}_side1_temperature` | Current water temperature per side in °C |
-| `binary_sensor` | Zone 1 water low / Zone 2 water low | `binary_sensor.somnus_sleep_pad_zone_1_water_low`, `binary_sensor.somnus_sleep_pad_zone_2_water_low` | `{entry_id}_side0_water_low`, `{entry_id}_side1_water_low` | `problem` diagnostic per side |
+| `climate` | Side A / Side B | `climate.somnus_sleep_pad_side_a`, `climate.somnus_sleep_pad_side_b` | `{entry_id}_side0_climate`, `{entry_id}_side1_climate` | Independent power and target temperature per side |
+| `sensor` | Side A temperature / Side B temperature | `sensor.somnus_sleep_pad_side_a_temperature`, `sensor.somnus_sleep_pad_side_b_temperature` | `{entry_id}_side0_temperature`, `{entry_id}_side1_temperature` | Current water temperature per side |
+| `sensor` | Side A target temperature / Side B target temperature | `sensor.somnus_sleep_pad_side_a_target_temperature`, `sensor.somnus_sleep_pad_side_b_target_temperature` | `{entry_id}_side0_target_temperature`, `{entry_id}_side1_target_temperature` | Target water temperature per side |
+| `binary_sensor` | Side A water low / Side B water low | `binary_sensor.somnus_sleep_pad_side_a_water_low`, `binary_sensor.somnus_sleep_pad_side_b_water_low` | `{entry_id}_side0_water_low`, `{entry_id}_side1_water_low` | `problem` diagnostic per side |
 | `binary_sensor` | Fault | `binary_sensor.somnus_sleep_pad_fault` | `{entry_id}_fault` | `problem` diagnostic for the device |
 
 ## Data updates and Repairs
@@ -104,11 +117,11 @@ The entity IDs listed below are those created on a **fresh install** with the de
 - The integration polls `GET /api/state` every **30 seconds**.
 - Climate commands (`climate.set_temperature`, `climate.set_hvac_mode`, `climate.turn_on`, `climate.turn_off`) update entity state immediately from the POST response without an extra GET.
 - All requests to a pad are serialized so the device never receives overlapping HTTP requests.
-- **Repairs issues**: If low water is reported on 2 consecutive polls, a warning Repairs issue (`water_low`) is raised; if `error` is true on 2 consecutive polls, an error Repairs issue (`device_fault`) is raised. Both clear automatically on the first poll where the condition clears, and are removed if the integration is unloaded.
+- **Repairs issues**: If low water is reported on 2 consecutive polls, a warning Repairs issue (`water_low`) is raised; if `error` is true on 2 consecutive polls, an error Repairs issue (`device_fault`) is raised. If the pad gives no usable reply for **60 minutes**, a warning Repairs issue (`unreachable`) is raised, also when the pad was already offline as Home Assistant started. All three clear automatically once the condition clears, and are removed if the integration is unloaded.
 
 ## Automation blueprints and examples
 
-HACS and the manual installation copy only the integration, so import the blueprints you want:
+The Marketplace, HACS and the manual installation copy only the integration, so import the blueprints you want:
 
 | Blueprint | What it does | |
 |---|---|---|
@@ -173,7 +186,7 @@ In a shell, set `HA_URL` to your Home Assistant address and `HA_TOKEN` to a Home
 
 1. Go to **Settings > Devices & services > Somnus Lab**.
 2. Open the three-dot menu on the pad's entry and select **Delete**. This does not affect other pads.
-3. Remove **Somnus Sleep Pad** in HACS, or delete the `custom_components/somnus` folder, and restart Home Assistant.
+3. Uninstall **Somnus Sleep Pad** in the Marketplace or HACS, or delete the `custom_components/somnus` folder, and restart Home Assistant.
 
 To add the pad again later, use **Add integration** and enter its IP address.
 

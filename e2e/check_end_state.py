@@ -2,7 +2,7 @@
 """Verify Home Assistant end state via REST and WebSocket APIs.
 
 Checks:
-1. Home Assistant responds and reports version 2026.10 or newer.
+1. Home Assistant responds and reports version 2026.11 or newer.
 2. Somnus config entry exists and is loaded.
 3. Expected Somnus entities for the configured zone mode exist and are available.
 4. Any expected automations exist, match their requested alias, and are disabled (off).
@@ -22,29 +22,32 @@ from typing import Any
 
 from _ha_api import ApiError, HaWebSocket, http_json, read_token_file
 
-MIN_HA_VERSION = (2026, 10)
+MIN_HA_VERSION = (2026, 11)
 _HA_VERSION_RE = re.compile(r"^(\d+)\.(\d+)(?:\.|$)")
 
 SINGLE_ENTITIES = (
     "climate.somnus_sleep_pad",
     "sensor.somnus_sleep_pad_temperature",
+    "sensor.somnus_sleep_pad_target_temperature",
     "binary_sensor.somnus_sleep_pad_water_low",
     "binary_sensor.somnus_sleep_pad_fault",
 )
 
 DUAL_ENTITIES = (
-    "climate.somnus_sleep_pad_zone_1",
-    "climate.somnus_sleep_pad_zone_2",
-    "sensor.somnus_sleep_pad_zone_1_temperature",
-    "sensor.somnus_sleep_pad_zone_2_temperature",
-    "binary_sensor.somnus_sleep_pad_zone_1_water_low",
-    "binary_sensor.somnus_sleep_pad_zone_2_water_low",
+    "climate.somnus_sleep_pad_side_a",
+    "climate.somnus_sleep_pad_side_b",
+    "sensor.somnus_sleep_pad_side_a_temperature",
+    "sensor.somnus_sleep_pad_side_b_temperature",
+    "sensor.somnus_sleep_pad_side_a_target_temperature",
+    "sensor.somnus_sleep_pad_side_b_target_temperature",
+    "binary_sensor.somnus_sleep_pad_side_a_water_low",
+    "binary_sensor.somnus_sleep_pad_side_b_water_low",
     "binary_sensor.somnus_sleep_pad_fault",
 )
 
 
 def _is_supported_ha_version(version: str) -> bool:
-    """Return True if version is a Home Assistant CalVer at or above 2026.10."""
+    """Return True if version is a Home Assistant CalVer at or above 2026.11."""
     match = _HA_VERSION_RE.match(version.strip())
     if match is None:
         return False
@@ -187,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ApiError(f"GET /api/config failed (HTTP {st_cfg})")
         version = str(cfg.get("version", ""))
         if not _is_supported_ha_version(version):
-            failures.append(f"Expected HA 2026.10 or newer, got {version!r}")
+            failures.append(f"Expected HA 2026.11 or newer, got {version!r}")
 
         loaded_ok, somnus_entries = _check_config_entries(args.ha_url, token)
         if not loaded_ok:

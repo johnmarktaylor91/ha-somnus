@@ -13,6 +13,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .availability import async_note_contact, async_note_failed_poll
 from .const import (
     CONF_ZONE_MODE,
     DEFAULT_PORT,
@@ -217,12 +218,14 @@ class SomnusDataUpdateCoordinator(DataUpdateCoordinator[PadState]):
                 # the newer state; keep the fresher data and let the next 30 s
                 # poll report any ongoing connection problem.
                 return self.data
+            async_note_failed_poll(self.hass, self.config_entry)
             raise _translate_poll_error(err) from err
 
         if poll_seq < self._last_applied_seq and self.data is not None:
             return self.data
 
         self._last_applied_seq = poll_seq
+        async_note_contact(self.hass, self.config_entry.entry_id)
         self._async_update_repair_issues(state)
         return state
 
@@ -259,6 +262,7 @@ class SomnusDataUpdateCoordinator(DataUpdateCoordinator[PadState]):
     def _publish_write_state(self, state: PadState) -> None:
         """Publish a write response and advance the applied sequence number."""
         self._last_applied_seq = self._next_seq()
+        async_note_contact(self.hass, self.config_entry.entry_id)
         self.async_set_updated_data(state)
 
     @callback

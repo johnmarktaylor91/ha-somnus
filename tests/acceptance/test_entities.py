@@ -31,6 +31,7 @@ async def test_entity_registry(hass: HomeAssistant, fake_pad: RunningFakePad, mo
         for suffix, domain in [
             ("climate", "climate"),
             ("temperature", "sensor"),
+            ("target_temperature", "sensor"),
             ("water_low", "binary_sensor"),
         ]:
             expected[f"{entry.entry_id}_{side}_{suffix}"] = domain

@@ -36,7 +36,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.somnus.const import CONF_ZONE_MODE, DEFAULT_NAME, DOMAIN
 from custom_components.somnus.coordinator import get_entry_zone_mode
@@ -110,6 +110,7 @@ async def test_single_and_dual_mode_entities_and_device_info(
     assert {e.unique_id for e in single_entries} == {
         f"{entry_single.entry_id}_side0_climate",
         f"{entry_single.entry_id}_side0_temperature",
+        f"{entry_single.entry_id}_side0_target_temperature",
         f"{entry_single.entry_id}_side0_water_low",
         f"{entry_single.entry_id}_fault",
     }
@@ -134,6 +135,8 @@ async def test_single_and_dual_mode_entities_and_device_info(
         f"{entry_dual.entry_id}_side1_climate",
         f"{entry_dual.entry_id}_side0_temperature",
         f"{entry_dual.entry_id}_side1_temperature",
+        f"{entry_dual.entry_id}_side0_target_temperature",
+        f"{entry_dual.entry_id}_side1_target_temperature",
         f"{entry_dual.entry_id}_side0_water_low",
         f"{entry_dual.entry_id}_side1_water_low",
         f"{entry_dual.entry_id}_fault",
@@ -495,8 +498,8 @@ async def test_dual_mode_binary_sensors_are_independent(
     fake_pad.pad.set_water_low("side1", False)
     await _setup_entry(hass, fake_pad, zone_mode=ZoneMode.DUAL)
 
-    assert hass.states.get("binary_sensor.somnus_sleep_pad_zone_1_water_low").state == STATE_ON  # type: ignore[union-attr]
-    assert hass.states.get("binary_sensor.somnus_sleep_pad_zone_2_water_low").state == STATE_OFF  # type: ignore[union-attr]
+    assert hass.states.get("binary_sensor.somnus_sleep_pad_side_a_water_low").state == STATE_ON  # type: ignore[union-attr]
+    assert hass.states.get("binary_sensor.somnus_sleep_pad_side_b_water_low").state == STATE_OFF  # type: ignore[union-attr]
 
 
 async def test_diagnostics_redacts_host_and_mac(

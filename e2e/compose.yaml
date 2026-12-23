@@ -28,7 +28,7 @@ services:
 
   homeassistant:
     # The integration is not baked in, so the harness exercises a manual install.
-    image: ghcr.io/home-assistant/home-assistant:2026.10.4
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3
     container_name: somnus-e2e-ha
     depends_on:
       somnus-fake:

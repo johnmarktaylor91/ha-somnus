@@ -56,7 +56,7 @@ class SomnusWaterLowBinarySensorEntity(SomnusEntity, BinarySensorEntity):
             self._attr_translation_key = "water_low"
         else:
             self._attr_translation_key = (
-                "zone_1_water_low" if side is Side.ZONE_1 else "zone_2_water_low"
+                "side_a_water_low" if side is Side.ZONE_1 else "side_b_water_low"
             )
 
     @property

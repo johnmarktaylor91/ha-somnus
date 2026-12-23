@@ -35,7 +35,7 @@ DEFAULT_CATALOGUE_JSON = Path(__file__).resolve().parent / "catalogue.json"
 DEFAULT_TIMEOUT = 10.0
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 FLOW_PROGRESS_COMMAND = "config_entries/flow/progress"
-CELSIUS_PAD_RANGE = (12.0, 42.3)
+FAHRENHEIT_PAD_RANGE = (54, 108)
 
 
 class SurveyError(Exception):
@@ -629,6 +629,8 @@ def _somnus_roles_for(entity: EntityInfo) -> tuple[str, ...]:
     if entity.domain == "climate":
         return ("climate",)
     if entity.domain == "sensor":
+        if entity.entity_id.endswith("target_temperature"):
+            return ()  # What the owner asked for, not the water temperature.
         is_temp = entity.device_class == "temperature" or "temperature" in entity.entity_id
         return ("temperature",) if is_temp else ()
     if entity.domain == "binary_sensor":
@@ -1108,14 +1110,14 @@ def _build_notes(
     """Plain-language notes the agent must act on before offering or creating anything."""
     notes: list[str] = []
     if "F" in inventory.temperature_unit:
-        low_f, high_f = (round(c * 9 / 5 + 32, 1) for c in CELSIUS_PAD_RANGE)
+        low_f, high_f = FAHRENHEIT_PAD_RANGE
         notes.append(
             "This home uses Fahrenheit. Every temperature, threshold, clamp and offset in the "
             "catalogue is written in Celsius, and Home Assistant passes Fahrenheit to "
             "climate.set_temperature here. Convert each absolute value with F = C * 9/5 + 32 "
             "and each difference or offset with F = C * 9/5 before creating anything, including "
-            f"blueprint inputs and numbers inside templates. The pad range is {low_f} to "
-            f"{high_f} °F. Quote temperatures to the owner in °F."
+            f"blueprint inputs and numbers inside templates. The pad accepts {low_f} to "
+            f"{high_f} °F in whole degrees. Quote temperatures to the owner in °F."
         )
     used_areas = {e.area_name for e in inventory.entities if e.area_name}
     if inventory.areas and not any(_matches_keywords(bedroom_keywords, a) for a in used_areas):

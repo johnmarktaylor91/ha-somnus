@@ -13,7 +13,7 @@
         "data_description": {
           "host": "IP-adressen för din Somnus Sleep Pad (till exempel 192.0.2.50). Du hittar den i routerns lista över anslutna enheter.",
           "port": "Porten för det lokala HTTP-API:et som ställts in i Somnus-appen (standard 8080).",
-          "zone_mode": "Matcha zonläget i Somnus-appen. Enkelzon styr hela sängen via Zon 1; dubbelzon styr båda sidorna oberoende av varandra."
+          "zone_mode": "Matcha zonläget i Somnus-appen. Enkelzon styr hela sängen via Sida A; dubbelzon styr båda sidorna oberoende av varandra."
         }
       },
       "discovery_confirm": {
@@ -25,7 +25,7 @@
         },
         "data_description": {
           "port": "Porten för det lokala HTTP-API:et som ställts in i Somnus-appen (standard 8080).",
-          "zone_mode": "Matcha zonläget i Somnus-appen. Enkelzon styr hela sängen via Zon 1; dubbelzon styr båda sidorna oberoende av varandra."
+          "zone_mode": "Matcha zonläget i Somnus-appen. Enkelzon styr hela sängen via Sida A; dubbelzon styr båda sidorna oberoende av varandra."
         }
       },
       "reconfigure": {
@@ -53,6 +53,7 @@
       "already_in_progress": "Konfigurationsflödet pågår redan.",
       "discovery_outdated": "Den här enhetens adress har ändrats sedan den hittades; vänta tills den hittas igen.",
       "entry_changed": "Den här padens status ändrades medan dialogrutan var öppen. Öppna inställningarna igen om du fortfarande behöver ändra den.",
+      "not_somnus": "Enheten som hittades är inte en Somnus Sleep Pad med Local API påslaget.",
       "reconfigure_successful": "Omkonfigureringen lyckades."
     }
   },
@@ -65,7 +66,7 @@
           "zone_mode": "Zonläge"
         },
         "data_description": {
-          "zone_mode": "Matcha zonläget i Somnus-appen. Byte från dubbelzon till enkelzon tar bort entiteterna för Zon 2."
+          "zone_mode": "Matcha zonläget i Somnus-appen. Byte från dubbelzon till enkelzon tar bort entiteterna för Sida B."
         }
       }
     }
@@ -86,30 +87,39 @@
       "water_low": {
         "name": "Låg vattennivå"
       },
-      "zone_1_water_low": {
-        "name": "Zon 1 låg vattennivå"
+      "side_a_water_low": {
+        "name": "Sida A låg vattennivå"
       },
-      "zone_2_water_low": {
-        "name": "Zon 2 låg vattennivå"
+      "side_b_water_low": {
+        "name": "Sida B låg vattennivå"
       }
     },
     "climate": {
-      "zone_1": {
-        "name": "Zon 1"
+      "side_a": {
+        "name": "Sida A"
       },
-      "zone_2": {
-        "name": "Zon 2"
+      "side_b": {
+        "name": "Sida B"
       }
     },
     "sensor": {
       "temperature": {
         "name": "Temperatur"
       },
-      "zone_1_temperature": {
-        "name": "Zon 1 temperatur"
+      "target_temperature": {
+        "name": "Måltemperatur"
       },
-      "zone_2_temperature": {
-        "name": "Zon 2 temperatur"
+      "side_a_temperature": {
+        "name": "Sida A temperatur"
+      },
+      "side_a_target_temperature": {
+        "name": "Sida A måltemperatur"
+      },
+      "side_b_temperature": {
+        "name": "Sida B temperatur"
+      },
+      "side_b_target_temperature": {
+        "name": "Sida B måltemperatur"
       }
     }
   },
@@ -133,7 +143,7 @@
       "message": "HVAC-läget stöds inte: {hvac_mode}."
     },
     "zone_mode_violation": {
-      "message": "Zon 2 kan inte styras när integrationen är konfigurerad i enkelzonläge."
+      "message": "Sida B kan inte styras när integrationen är konfigurerad i enkelzonläge."
     },
     "address_suspended": {
       "message": "Styrningen av denna Somnus Sleep Pad är pausad eftersom DHCP såg en annan pad på dess adress eller såg denna pad på en annan adress. Bekräfta dess adress under Reparationer eller Omkonfigurera, eller ta bort posten om paden är borta."
@@ -153,6 +163,10 @@
     "device_fault": {
       "title": "Somnus Sleep Pad rapporterade ett enhetsfel",
       "description": "Din Somnus Sleep Pad har rapporterat ett hårdvaru- eller mjukvarufel vid flera på varandra följande avläsningar. Kontrollera enheten och Somnus-appen; varningen försvinner automatiskt när felet har upphört."
+    },
+    "unreachable": {
+      "title": "Somnus Sleep Pad \"{entry}\" svarar inte",
+      "description": "Home Assistant har inte fått något användbart svar från {entry} på minst en timme och kan därför varken visa eller ändra temperaturen. Kontrollera att paden har ström och wifi, att Local API fortfarande är påslaget i Somnus-appen och att IP-adressen inte har ändrats. Meddelandet försvinner automatiskt när paden svarar igen."
     },
     "address_suspended": {
       "title": "Styrningen av Somnus Sleep Pad \"{entry}\" är pausad",

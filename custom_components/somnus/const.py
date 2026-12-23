@@ -22,9 +22,19 @@ MANUFACTURER: Final = "Somnus Lab"
 MODEL: Final = "Sleep Pad"
 
 SCAN_INTERVAL: Final = timedelta(seconds=30)
+UNREACHABLE_NOTICE_AFTER: Final = timedelta(minutes=60)
+
+# Fahrenheit limits shown by the Somnus app, just inside the pad's own 12.0 to 42.3 C.
+APP_MIN_F: Final = 54
+APP_MAX_F: Final = 108
+
+# Some pads announce themselves under the default name of their Wi-Fi firmware, which
+# other devices share, so a device found by this name is checked before it is offered.
+GENERIC_HOSTNAME: Final = "mpy-esp32s3"
 
 ISSUE_WATER_LOW: Final = "water_low"
 ISSUE_DEVICE_FAULT: Final = "device_fault"
+ISSUE_UNREACHABLE: Final = "unreachable"
 ISSUE_ADDRESS_SUSPENDED: Final = "address_suspended"
 ISSUE_MULTIPLE_PADS: Final = "multiple_pads_need_fixed_addresses"
 LEGACY_ISSUE_DUPLICATE_ENDPOINT: Final = "duplicate_endpoint"

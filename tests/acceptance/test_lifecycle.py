@@ -12,10 +12,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 import pytest
-from pytest_homeassistant_custom_component.components.diagnostics import (
+from pytest_homeassistant.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
-from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
+from pytest_homeassistant.typing import ClientSessionGenerator
 
 from somnus_fake.pytest_plugin import RunningFakePad
 from somnus_fake.server import RecordedRequest
@@ -40,7 +40,7 @@ async def test_disconnect_and_recover(
 ) -> None:
     entry = await setup_pad(hass, fake_pad)
     ids = list(entities(hass, entry).values())
-    assert len(ids) == 4
+    assert len(ids) == 5
     await fake_pad.stop()
     await poll(hass, freezer)
     assert all(hass.states.get(eid).state == "unavailable" for eid in ids)
@@ -141,7 +141,10 @@ async def test_two_bad_polls_one_clear(
 async def test_options_restore_zone_two(hass: HomeAssistant, fake_pad: RunningFakePad) -> None:
     entry = await setup_pad(hass, fake_pad, "dual")
     original = set(entities(hass, entry))
-    zone_two = {f"{entry.entry_id}_side1_{key}" for key in ["climate", "temperature", "water_low"]}
+    zone_two = {
+        f"{entry.entry_id}_side1_{key}"
+        for key in ["climate", "temperature", "target_temperature", "water_low"]
+    }
     assert zone_two <= original
     for mode, expected in [("single", original - zone_two), ("dual", original)]:
         flow = await hass.config_entries.options.async_init(entry.entry_id)

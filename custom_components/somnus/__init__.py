@@ -271,6 +271,7 @@ def _async_remove_zone_2_entities(hass: HomeAssistant, entry: SomnusConfigEntry)
     zone_2_unique_ids = {
         f"{entry.entry_id}_{Side.ZONE_2.value}_climate",
         f"{entry.entry_id}_{Side.ZONE_2.value}_temperature",
+        f"{entry.entry_id}_{Side.ZONE_2.value}_target_temperature",
         f"{entry.entry_id}_{Side.ZONE_2.value}_water_low",
     }
     for entity_entry in er.async_entries_for_config_entry(entity_registry, entry.entry_id):

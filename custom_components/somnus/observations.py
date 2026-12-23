@@ -21,6 +21,7 @@ class _Observations:
     """Latest observation sequence numbers and cached per-entry observed MACs."""
 
     sequence: int = 0
+    arrivals: dict[str, int] = field(default_factory=dict)
     by_mac: dict[str, tuple[Endpoint, int]] = field(default_factory=dict)
     by_endpoint: dict[Endpoint, tuple[str, int]] = field(default_factory=dict)
     entry_seen_macs: dict[str, dict[str, str]] = field(default_factory=dict)
@@ -33,6 +34,20 @@ def _observations(hass: HomeAssistant) -> _Observations:
         store = _Observations()
         hass.data[_OBSERVATIONS_KEY] = store
     return store
+
+
+@callback
+def note_arrival(hass: HomeAssistant, mac: str) -> int:
+    """Count a DHCP announcement of mac, so a slow check of an older one can be dropped."""
+    arrivals = _observations(hass).arrivals
+    arrivals[mac] = arrivals.get(mac, 0) + 1
+    return arrivals[mac]
+
+
+@callback
+def is_latest_arrival(hass: HomeAssistant, mac: str, arrival: int) -> bool:
+    """Return True if no newer DHCP announcement of mac has come in since arrival."""
+    return _observations(hass).arrivals.get(mac) == arrival
 
 
 @callback

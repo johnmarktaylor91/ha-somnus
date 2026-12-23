@@ -13,7 +13,7 @@
         "data_description": {
           "host": "Die IP-Adresse deines Somnus Sleep Pad (zum Beispiel 192.0.2.50). Du findest sie in der Liste der verbundenen Geräte deines Routers.",
           "port": "Der in der Somnus-App konfigurierte Port der lokalen HTTP-API (Standard 8080).",
-          "zone_mode": "Wähle den Zonenmodus passend zur Somnus-App. Einzelzone steuert das gesamte Bett über Zone 1; Zweizonen steuert beide Seiten unabhängig."
+          "zone_mode": "Wähle den Zonenmodus passend zur Somnus-App. Einzelzone steuert das gesamte Bett über Seite A; Zweizonen steuert beide Seiten unabhängig."
         }
       },
       "discovery_confirm": {
@@ -25,7 +25,7 @@
         },
         "data_description": {
           "port": "Der in der Somnus-App konfigurierte Port der lokalen HTTP-API (Standard 8080).",
-          "zone_mode": "Wähle den Zonenmodus passend zur Somnus-App. Einzelzone steuert das gesamte Bett über Zone 1; Zweizonen steuert beide Seiten unabhängig."
+          "zone_mode": "Wähle den Zonenmodus passend zur Somnus-App. Einzelzone steuert das gesamte Bett über Seite A; Zweizonen steuert beide Seiten unabhängig."
         }
       },
       "reconfigure": {
@@ -53,6 +53,7 @@
       "already_in_progress": "Der Konfigurationsvorgang läuft bereits.",
       "discovery_outdated": "Die Adresse dieses Geräts hat sich seit der Erkennung geändert; warte, bis es erneut erkannt wird.",
       "entry_changed": "Der Status dieses Pads hat sich geändert, während dieser Dialog geöffnet war. Öffne die Einstellungen erneut, falls du ihn noch ändern möchtest.",
+      "not_somnus": "Das gefundene Gerät ist kein Somnus Sleep Pad mit eingeschalteter Local API.",
       "reconfigure_successful": "Die Neukonfiguration war erfolgreich."
     }
   },
@@ -65,7 +66,7 @@
           "zone_mode": "Zonenmodus"
         },
         "data_description": {
-          "zone_mode": "Wähle den Zonenmodus passend zur Somnus-App. Beim Wechsel von Zweizonen auf Einzelzone werden die Entitäten von Zone 2 entfernt."
+          "zone_mode": "Wähle den Zonenmodus passend zur Somnus-App. Beim Wechsel von Zweizonen auf Einzelzone werden die Entitäten von Seite B entfernt."
         }
       }
     }
@@ -86,30 +87,39 @@
       "water_low": {
         "name": "Wasserstand niedrig"
       },
-      "zone_1_water_low": {
-        "name": "Zone 1 Wasserstand niedrig"
+      "side_a_water_low": {
+        "name": "Seite A Wasserstand niedrig"
       },
-      "zone_2_water_low": {
-        "name": "Zone 2 Wasserstand niedrig"
+      "side_b_water_low": {
+        "name": "Seite B Wasserstand niedrig"
       }
     },
     "climate": {
-      "zone_1": {
-        "name": "Zone 1"
+      "side_a": {
+        "name": "Seite A"
       },
-      "zone_2": {
-        "name": "Zone 2"
+      "side_b": {
+        "name": "Seite B"
       }
     },
     "sensor": {
       "temperature": {
         "name": "Temperatur"
       },
-      "zone_1_temperature": {
-        "name": "Zone 1 Temperatur"
+      "target_temperature": {
+        "name": "Zieltemperatur"
       },
-      "zone_2_temperature": {
-        "name": "Zone 2 Temperatur"
+      "side_a_temperature": {
+        "name": "Seite A Temperatur"
+      },
+      "side_a_target_temperature": {
+        "name": "Seite A Zieltemperatur"
+      },
+      "side_b_temperature": {
+        "name": "Seite B Temperatur"
+      },
+      "side_b_target_temperature": {
+        "name": "Seite B Zieltemperatur"
       }
     }
   },
@@ -133,7 +143,7 @@
       "message": "Nicht unterstützter HVAC-Modus: {hvac_mode}."
     },
     "zone_mode_violation": {
-      "message": "Zone 2 kann nicht gesteuert werden, solange die Integration im Einzelzonenmodus konfiguriert ist."
+      "message": "Seite B kann nicht gesteuert werden, solange die Integration im Einzelzonenmodus konfiguriert ist."
     },
     "address_suspended": {
       "message": "Die Steuerung dieses Somnus Sleep Pad ist pausiert, weil DHCP ein anderes Pad unter seiner Adresse oder dieses Pad unter einer anderen Adresse gesehen hat. Bestätige seine Adresse unter Reparaturen oder über Neu konfigurieren, oder entferne den Eintrag, wenn das Pad weg ist."
@@ -153,6 +163,10 @@
     "device_fault": {
       "title": "Somnus Sleep Pad hat eine Gerätestörung gemeldet",
       "description": "Dein Somnus Sleep Pad hat bei aufeinanderfolgenden Abfragen eine Hardware- oder Firmware-Störung gemeldet. Prüfe das Gerät und die Somnus-App; diese Meldung verschwindet automatisch, sobald die Störung behoben ist."
+    },
+    "unreachable": {
+      "title": "Somnus Sleep Pad \"{entry}\" antwortet nicht",
+      "description": "Home Assistant hat seit mindestens einer Stunde keine brauchbare Antwort von {entry} erhalten und kann die Temperatur daher weder anzeigen noch ändern. Prüfe, ob das Pad Strom und WLAN hat, ob die Local API in der Somnus-App noch eingeschaltet ist und ob sich die IP-Adresse geändert hat. Diese Meldung verschwindet automatisch, sobald das Pad wieder antwortet."
     },
     "address_suspended": {
       "title": "Steuerung von Somnus Sleep Pad \"{entry}\" ist pausiert",

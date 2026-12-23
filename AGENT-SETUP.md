@@ -40,7 +40,7 @@ print("Somnus loaded:", "somnus" in cfg.get("components", []))
 '
 ```
 
-4. **Version gate:** Confirm the Home Assistant version is **2026.10.0 or newer**. If it is older, stop and tell the owner before making any changes.
+4. **Version gate:** Confirm the Home Assistant version is **2026.11.0 or newer**. If it is older, stop and tell the owner before making any changes.
 
 ---
 
@@ -52,8 +52,8 @@ Check whether `somnus` is already listed in `components` above or present in the
 
 Otherwise, ask the owner which installation path they want to use:
 
-### Path A: HACS
-1. Ask the owner to add `https://github.com/johnmarktaylor91/ha-somnus` as a custom repository (type **Integration**) in HACS, open **Somnus Sleep Pad** and download it.
+### Path A: Marketplace
+1. Ask the owner to open **Settings > Marketplace**, choose **Add from link**, paste `https://github.com/johnmarktaylor91/ha-somnus`, then open **Somnus Sleep Pad** and install it. An owner who already uses HACS can add the same link there as a custom repository of type **Integration**.
 2. Ask the owner to restart Home Assistant when ready.
 
 ### Path B: Manual copy from this repository
@@ -75,7 +75,7 @@ curl -sS -X POST -H "Authorization: Bearer $HA_TOKEN" "$HA_URL/api/services/home
 
 Before starting the config flow, ask the owner to confirm:
 1. **Local API is enabled** in the Somnus mobile app (default port `8080`, plain HTTP on the local network, no auth).
-2. **Zone mode in the Somnus app:** ask explicitly whether the pad is set to **`single`** (Single zone) or **`dual`** (Dual zone). The Local API does not report zone mode; sending Zone 2 writes in single-zone mode is undefined, so never guess.
+2. **Zone mode in the Somnus app:** ask explicitly whether the pad is set to **`single`** (Single zone) or **`dual`** (Dual zone). The Local API does not report zone mode; sending Side B writes in single-zone mode is undefined, so never guess.
 
 ### Option 1: Check for an existing DHCP discovery flow first
 
@@ -141,8 +141,8 @@ curl -sS -X POST \
    - `"type": "abort", "reason": "already_configured"` -> the pad is already added.
 
 4. Verify entities appeared via `GET /api/states`:
-   - **Single zone (4 entities):** `climate.somnus_sleep_pad`, `sensor.somnus_sleep_pad_temperature`, `binary_sensor.somnus_sleep_pad_water_low`, `binary_sensor.somnus_sleep_pad_fault`.
-   - **Dual zone (7 entities):** `climate.somnus_sleep_pad_zone_1`, `climate.somnus_sleep_pad_zone_2`, `sensor.somnus_sleep_pad_zone_1_temperature`, `sensor.somnus_sleep_pad_zone_2_temperature`, `binary_sensor.somnus_sleep_pad_zone_1_water_low`, `binary_sensor.somnus_sleep_pad_zone_2_water_low`, `binary_sensor.somnus_sleep_pad_fault`.
+   - **Single zone (5 entities):** `climate.somnus_sleep_pad`, `sensor.somnus_sleep_pad_temperature`, `sensor.somnus_sleep_pad_target_temperature`, `binary_sensor.somnus_sleep_pad_water_low`, `binary_sensor.somnus_sleep_pad_fault`.
+   - **Dual zone (9 entities):** `climate.somnus_sleep_pad_side_a`, `climate.somnus_sleep_pad_side_b`, `sensor.somnus_sleep_pad_side_a_temperature`, `sensor.somnus_sleep_pad_side_b_temperature`, `sensor.somnus_sleep_pad_side_a_target_temperature`, `sensor.somnus_sleep_pad_side_b_target_temperature`, `binary_sensor.somnus_sleep_pad_side_a_water_low`, `binary_sensor.somnus_sleep_pad_side_b_water_low`, `binary_sensor.somnus_sleep_pad_fault`.
 
 ---
 
@@ -214,11 +214,11 @@ For each automation the owner approves:
 2. Build the JSON payload from `agent/catalogue.yaml`:
    - **Bundled blueprint entry:** Make sure the blueprint file exists under `<HA_CONFIG>/blueprints/automation/somnus/`, then send a `use_blueprint` config payload with `initial_state: false` and the matched entity IDs in `input`.
    - **Template entry:** Render `automation_template` by replacing each kit placeholder with the matched entity ID, then set the owner's confirmed temperatures and times. Keep `"initial_state": false`.
-   - **Kit placeholders** are replaced as plain text before sending: `{{ <slot> }}` where `<slot>` is a slot name from that entry's `requires` or `optional` list (`{{ <slot>_0 }}` and `{{ <slot>_1 }}` are the first and second match of a slot that needs two), and `{{ somnus_climate }}`, `{{ somnus_temperature }}`, `{{ somnus_water_low }}`, `{{ somnus_fault }}`, `{{ somnus_climate_zone_1 }}`, `{{ somnus_climate_zone_2 }}` from `matched_somnus` in the survey. Everything else inside `{{ }}` or `{% %}` (for example `{{ prev_temp }}` or `{{ states(...) }}`) is Home Assistant template code and must stay exactly as written. Remove any line that uses an optional slot the home does not have.
+   - **Kit placeholders** are replaced as plain text before sending: `{{ <slot> }}` where `<slot>` is a slot name from that entry's `requires` or `optional` list (`{{ <slot>_0 }}` and `{{ <slot>_1 }}` are the first and second match of a slot that needs two), and `{{ somnus_climate }}`, `{{ somnus_temperature }}`, `{{ somnus_water_low }}`, `{{ somnus_fault }}`, `{{ somnus_climate_side_a }}`, `{{ somnus_climate_side_b }}` from `matched_somnus` in the survey. Everything else inside `{{ }}` or `{% %}` (for example `{{ prev_temp }}` or `{{ states(...) }}`) is Home Assistant template code and must stay exactly as written. Remove any line that uses an optional slot the home does not have.
    - **Dual zone:** `matched_somnus` lists both zones for each role. Use the zone the owner chose. For both zones, list both entity IDs as targets where the action allows it, or create one automation per zone, and put the zone in the alias.
    - **Notifications:** a match such as `notify.mobile_app_phone` that comes from `/api/services` is an action: call it as `action: notify.mobile_app_phone`. A `notify.*` entity that appears in `/api/states` is used with `action: notify.send_message` and `target: {entity_id: ...}`.
    - **One sensor per alert automation:** the `problem_notify` blueprint watches one binary sensor. Create one automation per sensor the owner wants covered (water low for each zone, and fault), and tell the owner the count first.
-   - **Units:** every temperature, threshold, clamp, offset, and default `blueprint_inputs` temperature in `agent/catalogue.yaml` is written in Celsius. The bundled blueprints (`bedtime_precool.yaml` and `warm_wakeup.yaml`) are Fahrenheit-safe: they take `target_temperature` in Home Assistant's configured unit (`home_assistant.temperature_unit`) and clamp to the climate entity's `min_temp` and `max_temp`. Home Assistant passes temperatures to `climate.set_temperature` in `home_assistant.temperature_unit`. In a Fahrenheit home convert each absolute value with `F = C * 9/5 + 32` and each difference with `F = C * 9/5` (the pad range 12.0 to 42.3 °C is 53.6 to 108.1 °F), including blueprint inputs and numbers inside templates, and quote values to the owner in °F. If an entry is marked `celsius_only`, the survey reports it `not_possible` in a Fahrenheit home; do not create it there.
+   - **Units:** every temperature, threshold, clamp, offset, and default `blueprint_inputs` temperature in `agent/catalogue.yaml` is written in Celsius. The bundled blueprints (`bedtime_precool.yaml` and `warm_wakeup.yaml`) are Fahrenheit-safe: they take `target_temperature` in Home Assistant's configured unit (`home_assistant.temperature_unit`) and clamp to the climate entity's `min_temp` and `max_temp`. Home Assistant passes temperatures to `climate.set_temperature` in `home_assistant.temperature_unit`. In a Fahrenheit home convert each absolute value with `F = C * 9/5 + 32` and each difference with `F = C * 9/5` (the pad accepts 54 to 108 °F, so replace a converted lower limit of 53.6 with 54 and an upper limit of 108.1 with 108), including blueprint inputs and numbers inside templates, and quote values to the owner in °F. If an entry is marked `celsius_only`, the survey reports it `not_possible` in a Fahrenheit home; do not create it there.
 3. Create the automation via REST `POST /api/config/automation/config/<id>`:
 
 ```bash
@@ -272,7 +272,7 @@ Finish with a clear summary listing:
     curl -sS -X DELETE -H "Authorization: Bearer $HA_TOKEN" "$HA_URL/api/config/config_entries/entry/<entry_id>"
     ```
     (or **Settings -> Devices & services -> Somnus Lab -> Delete**).
-  - Remove the integration files: delete `<HA_CONFIG>/custom_components/somnus` (and any copied files under `<HA_CONFIG>/blueprints/automation/somnus`), or uninstall via HACS, then restart Home Assistant.
+  - Remove the integration files: delete `<HA_CONFIG>/custom_components/somnus` (and any copied files under `<HA_CONFIG>/blueprints/automation/somnus`), or uninstall it in the Marketplace or HACS, then restart Home Assistant.
 
 ---
 

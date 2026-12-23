@@ -14,7 +14,7 @@ from agent.somnus_survey import (
 )
 
 BASE_CONFIG: dict[str, Any] = {
-    "version": "2026.10.4",
+    "version": "2026.12.3",
     "unit_system": {"temperature": "°C"},
 }
 
@@ -36,6 +36,15 @@ def _somnus_single_states() -> list[dict[str, Any]]:
             "state": "20.5",
             "attributes": {
                 "friendly_name": "Somnus Sleep Pad Temperature",
+                "device_class": "temperature",
+                "unit_of_measurement": "°C",
+            },
+        },
+        {
+            "entity_id": "sensor.somnus_sleep_pad_target_temperature",
+            "state": "19.0",
+            "attributes": {
+                "friendly_name": "Somnus Sleep Pad Target temperature",
                 "device_class": "temperature",
                 "unit_of_measurement": "°C",
             },
@@ -68,6 +77,11 @@ def _somnus_single_registry() -> list[dict[str, Any]]:
             "area_id": "bedroom",
         },
         {
+            "entity_id": "sensor.somnus_sleep_pad_target_temperature",
+            "platform": "somnus",
+            "area_id": "bedroom",
+        },
+        {
             "entity_id": "binary_sensor.somnus_sleep_pad_water_low",
             "platform": "somnus",
             "area_id": "bedroom",
@@ -83,32 +97,32 @@ def _somnus_single_registry() -> list[dict[str, Any]]:
 def _somnus_dual_states() -> list[dict[str, Any]]:
     return [
         {
-            "entity_id": "climate.somnus_sleep_pad_zone_1",
+            "entity_id": "climate.somnus_sleep_pad_side_a",
             "state": "heat_cool",
-            "attributes": {"friendly_name": "Somnus Sleep Pad Zone 1", "temperature": 18.5},
+            "attributes": {"friendly_name": "Somnus Sleep Pad Side A", "temperature": 18.5},
         },
         {
-            "entity_id": "climate.somnus_sleep_pad_zone_2",
+            "entity_id": "climate.somnus_sleep_pad_side_b",
             "state": "off",
-            "attributes": {"friendly_name": "Somnus Sleep Pad Zone 2", "temperature": 21.0},
+            "attributes": {"friendly_name": "Somnus Sleep Pad Side B", "temperature": 21.0},
         },
         {
-            "entity_id": "sensor.somnus_sleep_pad_zone_1_temperature",
+            "entity_id": "sensor.somnus_sleep_pad_side_a_temperature",
             "state": "18.8",
             "attributes": {"device_class": "temperature", "unit_of_measurement": "°C"},
         },
         {
-            "entity_id": "sensor.somnus_sleep_pad_zone_2_temperature",
+            "entity_id": "sensor.somnus_sleep_pad_side_b_temperature",
             "state": "20.1",
             "attributes": {"device_class": "temperature", "unit_of_measurement": "°C"},
         },
         {
-            "entity_id": "binary_sensor.somnus_sleep_pad_zone_1_water_low",
+            "entity_id": "binary_sensor.somnus_sleep_pad_side_a_water_low",
             "state": "off",
             "attributes": {"device_class": "problem"},
         },
         {
-            "entity_id": "binary_sensor.somnus_sleep_pad_zone_2_water_low",
+            "entity_id": "binary_sensor.somnus_sleep_pad_side_b_water_low",
             "state": "off",
             "attributes": {"device_class": "problem"},
         },
@@ -483,7 +497,7 @@ def _suite_registry() -> list[dict[str, Any]]:
 
 
 FAHRENHEIT_CONFIG: dict[str, Any] = {
-    "version": "2026.10.4",
+    "version": "2026.12.3",
     "unit_system": {"temperature": "°F"},
 }
 
@@ -498,7 +512,7 @@ def test_fahrenheit_home_allows_warm_wakeup_and_still_blocks_celsius_only_entrie
     report = build_survey_report(inv, catalogue)
     by_id = _by_id(report)
     assert report["home_assistant"]["temperature_unit"] == "°F"
-    assert any("Fahrenheit" in note and "53.6" in note for note in report["notes"])
+    assert any("Fahrenheit" in note and "54 to 108" in note for note in report["notes"])
     assert by_id["warm_wakeup"]["status"] == "ready"
     assert by_id["bedtime_precool"]["status"] == "ready"
 
@@ -830,3 +844,10 @@ def test_match_requirement_filters_exclusions_units_and_formats_area_gap() -> No
             "reason": "in area 'Hallway', expected one of ['bedroom', 'master']",
         }
     ]
+
+
+def test_target_temperature_sensor_is_not_taken_for_the_water_temperature() -> None:
+    """Only the water temperature sensor fills the pad's temperature role."""
+    summary = extract_somnus_summary(_bare_home())
+    assert summary.temperature == ("sensor.somnus_sleep_pad_temperature",)
+    assert "sensor.somnus_sleep_pad_target_temperature" in summary.all_entity_ids
