@@ -7,6 +7,7 @@
 ### Changed
 
 - The thermostat uses the temperature fields that Home Assistant introduced in 2026.11. The old ones stop working in 2027.11.
+- The pad's network address is recorded in the way that Home Assistant now expects. The old way stops working in 2027.12.
 - In Fahrenheit, the thermostat goes from 54 to 108 °F in whole degrees, like the Somnus app. Automations that set less than 54 °F or more than 108 °F are now refused. Celsius is unchanged.
 - In dual-zone mode the two sides are called Side A and Side B, like the Somnus app, instead of Zone 1 and Zone 2. Entity IDs from an earlier version stay the same.
 

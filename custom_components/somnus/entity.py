@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from homeassistant.const import ATTR_CONNECTIONS
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -19,12 +18,11 @@ class SomnusEntity(CoordinatorEntity[SomnusDataUpdateCoordinator]):
         """Initialize the base entity with stable entry-based device identity."""
         super().__init__(coordinator)
         entry = coordinator.config_entry
-        device_info = DeviceInfo(
+        mac = entry.unique_id
+        self._attr_device_info = DeviceInfo(
+            connections={(CONNECTION_NETWORK_MAC, mac)} if mac is not None else set(),
             identifiers={(DOMAIN, entry.entry_id)},
             manufacturer=MANUFACTURER,
             model=MODEL,
             name=DEFAULT_NAME,
         )
-        if entry.unique_id is not None:
-            device_info[ATTR_CONNECTIONS] = {(CONNECTION_NETWORK_MAC, entry.unique_id)}
-        self._attr_device_info = device_info

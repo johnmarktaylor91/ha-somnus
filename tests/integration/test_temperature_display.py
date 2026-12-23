@@ -1,4 +1,4 @@
-"""Temperature fields, Fahrenheit display, target sensor and side names."""
+"""Current Home Assistant fields, Fahrenheit display, target sensor and side names."""
 
 from __future__ import annotations
 
@@ -20,13 +20,17 @@ TARGET = "sensor.somnus_sleep_pad_target_temperature"
 
 
 async def _setup(
-    hass: HomeAssistant, fake_pad: RunningFakePad, mode: ZoneMode = ZoneMode.SINGLE
+    hass: HomeAssistant,
+    fake_pad: RunningFakePad,
+    mode: ZoneMode = ZoneMode.SINGLE,
+    unique_id: str | None = None,
 ) -> None:
     entry = MockConfigEntry(
         domain=DOMAIN,
         title=DEFAULT_NAME,
         data={CONF_HOST: fake_pad.host, CONF_PORT: fake_pad.port},
         options={CONF_ZONE_MODE: mode.value},
+        unique_id=unique_id,
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -43,13 +47,16 @@ async def _set_target(hass: HomeAssistant, temperature: float) -> None:
     )
 
 
-async def test_no_deprecated_temperature_fields(
-    hass: HomeAssistant, fake_pad: RunningFakePad, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("unique_id", [None, "cc:ba:97:aa:bb:84"])
+async def test_no_deprecated_home_assistant_features(
+    hass: HomeAssistant,
+    fake_pad: RunningFakePad,
+    caplog: pytest.LogCaptureFixture,
+    unique_id: str | None,
 ) -> None:
-    """Home Assistant logs nothing about fields that stop working in 2027.11."""
-    await _setup(hass, fake_pad)
+    """Home Assistant logs nothing about features that will stop working."""
+    await _setup(hass, fake_pad, unique_id=unique_id)
     assert hass.states.get(CLIMATE) is not None
-    assert "2027.11" not in caplog.text
     assert "deprecated" not in caplog.text.lower()
 
 
