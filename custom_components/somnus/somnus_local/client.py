@@ -192,7 +192,7 @@ class SomnusClient:
             if not isinstance(side, Side):
                 raise SomnusValidationError(f"Invalid side: {side!r}")
             if side is Side.ZONE_2 and self._zone_mode is not ZoneMode.DUAL:
-                raise SomnusZoneModeError("Zone 2 writes are not allowed in single-zone mode")
+                raise SomnusZoneModeError("Side B writes are not allowed in single-zone mode")
 
     async def get_state(self) -> PadState:
         """Fetch the current state of the pad."""

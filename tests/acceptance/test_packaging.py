@@ -83,6 +83,7 @@ def test_dhcp_matchers() -> None:
     matchers = json.loads((COMPONENT / "manifest.json").read_text())["dhcp"]
     expected = [
         {"hostname": "somnuslabsleeppad*"},  # Hostname only
+        {"hostname": "mpy-esp32s3*"},  # Firmware default name; checked before it is offered
         {"registered_devices": True},
     ]
     assert len(matchers) == len(expected) and all(item in matchers for item in expected)
@@ -124,7 +125,7 @@ def test_manifest_fields() -> None:
         "integration_type": "device",
         "iot_class": "local_polling",
         "requirements": [],
-        "version": "0.1.0",
+        "version": "0.2.0",
     }
     for key, value in expected.items():
         assert manifest[key] == value, key
@@ -136,7 +137,7 @@ def test_manifest_fields() -> None:
 def test_hacs_fields() -> None:
     hacs = json.loads((ROOT / "hacs.json").read_text())
     assert hacs["name"] == "Somnus Sleep Pad"
-    assert hacs["homeassistant"] == "2026.10.0"
+    assert hacs["homeassistant"] == "2026.11.0"
     assert hacs["render_readme"] is True
 
 

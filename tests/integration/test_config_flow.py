@@ -28,7 +28,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.somnus import (
     async_has_reserved_endpoint,
@@ -484,7 +484,7 @@ async def test_options_flow_dual_to_single_and_back(
 
     entity_reg = er.async_get(hass)
     dual_uids = {e.unique_id for e in er.async_entries_for_config_entry(entity_reg, entry.entry_id)}
-    assert len(dual_uids) == 7
+    assert len(dual_uids) == 9
 
     # Switch to single via options flow
     result = await hass.config_entries.options.async_init(entry.entry_id)
@@ -500,7 +500,7 @@ async def test_options_flow_dual_to_single_and_back(
     single_uids = {
         e.unique_id for e in er.async_entries_for_config_entry(entity_reg, entry.entry_id)
     }
-    assert len(single_uids) == 4
+    assert len(single_uids) == 5
     assert all("side1" not in uid for uid in single_uids)
 
     # Switch back to dual -> exact same 7 unique IDs restored

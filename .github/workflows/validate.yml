@@ -5,6 +5,9 @@ on:
     branches:
       - main
   pull_request:
+  schedule:
+    # Weekly, so that a new Home Assistant release that breaks something is noticed.
+    - cron: "17 6 * * 1"
 
 jobs:
   hassfest:
@@ -39,15 +42,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - run: pip install mypy aiohttp homeassistant==2026.10.4
+      - run: pip install mypy aiohttp homeassistant
       - run: mypy --strict custom_components/somnus
 
   pytest:
+    name: pytest (Home Assistant ${{ matrix.name }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: minimum
+            version: "==2026.11.0"
+          - name: newest
+            version: ""
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - run: pip install pytest pytest-cov pytest-homeassistant-custom-component==0.13.375 aiohttp
-      - run: pytest -q --cov=custom_components/somnus --cov-report=term-missing tests
+      - run: pip install "pytest-homeassistant${{ matrix.version }}" pytest-cov "habluetooth<10"
+      # Home Assistant 2026.11 must be imported before pytest loads its other plugins.
+      - run: >-
+          python -c "import sys, homeassistant, pytest; sys.exit(pytest.main(sys.argv[1:]))"
+          -q --cov=custom_components/somnus --cov-report=term-missing --cov-fail-under=100 tests

@@ -31,7 +31,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.discovery_flow import DiscoveryKey
 from homeassistant.setup import async_setup_component
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from test_config_flow import _patch_loopback_host_map
 from test_stale_discovery import _created, _posts, _turn_on
 

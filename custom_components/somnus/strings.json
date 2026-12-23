@@ -13,7 +13,7 @@
         "data_description": {
           "host": "The IP address of your Somnus Sleep Pad (for example, 192.0.2.50). You can find it in your router's list of connected devices.",
           "port": "The Local HTTP API port configured in the Somnus app (default 8080).",
-          "zone_mode": "Match the zone mode configured in the Somnus app. Single zone controls the whole bed from Zone 1; dual zone controls both sides independently."
+          "zone_mode": "Match the zone mode configured in the Somnus app. Single zone controls the whole bed from Side A; dual zone controls both sides independently."
         }
       },
       "discovery_confirm": {
@@ -25,7 +25,7 @@
         },
         "data_description": {
           "port": "The Local HTTP API port configured in the Somnus app (default 8080).",
-          "zone_mode": "Match the zone mode configured in the Somnus app. Single zone controls the whole bed from Zone 1; dual zone controls both sides independently."
+          "zone_mode": "Match the zone mode configured in the Somnus app. Single zone controls the whole bed from Side A; dual zone controls both sides independently."
         }
       },
       "reconfigure": {
@@ -53,6 +53,7 @@
       "already_in_progress": "Configuration flow is already in progress.",
       "discovery_outdated": "This pad's address changed since it was found; wait for it to be found again.",
       "entry_changed": "This pad's state changed while this dialog was open. Reopen settings if you still need to change it.",
+      "not_somnus": "The device that was found is not a Somnus Sleep Pad with its Local API turned on.",
       "reconfigure_successful": "Re-configuration was successful."
     }
   },
@@ -65,7 +66,7 @@
           "zone_mode": "Zone mode"
         },
         "data_description": {
-          "zone_mode": "Match the zone mode configured in the Somnus app. Switching from dual zone to single zone removes Zone 2 entities."
+          "zone_mode": "Match the zone mode configured in the Somnus app. Switching from dual zone to single zone removes Side B entities."
         }
       }
     }
@@ -86,30 +87,39 @@
       "water_low": {
         "name": "Water low"
       },
-      "zone_1_water_low": {
-        "name": "Zone 1 water low"
+      "side_a_water_low": {
+        "name": "Side A water low"
       },
-      "zone_2_water_low": {
-        "name": "Zone 2 water low"
+      "side_b_water_low": {
+        "name": "Side B water low"
       }
     },
     "climate": {
-      "zone_1": {
-        "name": "Zone 1"
+      "side_a": {
+        "name": "Side A"
       },
-      "zone_2": {
-        "name": "Zone 2"
+      "side_b": {
+        "name": "Side B"
       }
     },
     "sensor": {
       "temperature": {
         "name": "Temperature"
       },
-      "zone_1_temperature": {
-        "name": "Zone 1 temperature"
+      "target_temperature": {
+        "name": "Target temperature"
       },
-      "zone_2_temperature": {
-        "name": "Zone 2 temperature"
+      "side_a_temperature": {
+        "name": "Side A temperature"
+      },
+      "side_a_target_temperature": {
+        "name": "Side A target temperature"
+      },
+      "side_b_temperature": {
+        "name": "Side B temperature"
+      },
+      "side_b_target_temperature": {
+        "name": "Side B target temperature"
       }
     }
   },
@@ -133,7 +143,7 @@
       "message": "Unsupported HVAC mode: {hvac_mode}."
     },
     "zone_mode_violation": {
-      "message": "Zone 2 cannot be controlled while the integration is configured in single-zone mode."
+      "message": "Side B cannot be controlled while the integration is configured in single-zone mode."
     },
     "address_suspended": {
       "message": "Control of this Somnus Sleep Pad is paused because DHCP saw another pad at its address or saw this pad at another address. Confirm its address in Repairs or Reconfigure, or remove it if the pad is gone."
@@ -153,6 +163,10 @@
     "device_fault": {
       "title": "Somnus Sleep Pad reported a device fault",
       "description": "Your Somnus Sleep Pad has reported a hardware or firmware fault on consecutive polls. Check the unit and the Somnus app for details; this issue clears automatically once the fault clears."
+    },
+    "unreachable": {
+      "title": "Somnus Sleep Pad \"{entry}\" is not responding",
+      "description": "Home Assistant has had no usable reply from {entry} for at least an hour, so it cannot show or change its temperature. Check that the pad has power and Wi-Fi, that the Local API is still turned on in the Somnus app, and that its IP address has not changed. This notice clears by itself when the pad answers again."
     },
     "address_suspended": {
       "title": "Control of Somnus Sleep Pad \"{entry}\" is paused",

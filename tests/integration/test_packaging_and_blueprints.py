@@ -33,7 +33,7 @@ from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 from homeassistant.util.yaml import load_yaml
 from PIL import Image
 import pytest
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
     get_test_config_dir,
@@ -132,6 +132,7 @@ def test_manifest_fields_and_dhcp_matchers() -> None:
     assert manifest["config_flow"] is True
     assert manifest["dhcp"] == [
         {"hostname": "somnuslabsleeppad*"},
+        {"hostname": "mpy-esp32s3*"},
         {"registered_devices": True},
     ]
     assert manifest["documentation"] == "https://github.com/johnmarktaylor91/ha-somnus"
@@ -139,7 +140,7 @@ def test_manifest_fields_and_dhcp_matchers() -> None:
     assert manifest["integration_type"] == "device"
     assert manifest["iot_class"] == "local_polling"
     assert manifest["requirements"] == []
-    assert manifest["version"] == "0.1.0"
+    assert manifest["version"] == "0.2.0"
 
 
 def test_hacs_json_and_quality_scale_yaml() -> None:
@@ -147,7 +148,7 @@ def test_hacs_json_and_quality_scale_yaml() -> None:
     hacs = json.loads((REPO_ROOT / "hacs.json").read_text(encoding="utf-8"))
     assert hacs == {
         "name": "Somnus Sleep Pad",
-        "homeassistant": "2026.10.0",
+        "homeassistant": "2026.11.0",
         "render_readme": True,
     }
 

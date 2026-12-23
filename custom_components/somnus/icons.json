@@ -13,13 +13,13 @@
           "off": "mdi:water-check"
         }
       },
-      "zone_1_water_low": {
+      "side_a_water_low": {
         "default": "mdi:water-alert",
         "state": {
           "off": "mdi:water-check"
         }
       },
-      "zone_2_water_low": {
+      "side_b_water_low": {
         "default": "mdi:water-alert",
         "state": {
           "off": "mdi:water-check"
@@ -33,13 +33,13 @@
           "off": "mdi:bed-outline"
         }
       },
-      "zone_1": {
+      "side_a": {
         "default": "mdi:bed",
         "state": {
           "off": "mdi:bed-outline"
         }
       },
-      "zone_2": {
+      "side_b": {
         "default": "mdi:bed",
         "state": {
           "off": "mdi:bed-outline"
@@ -50,11 +50,20 @@
       "temperature": {
         "default": "mdi:thermometer-water"
       },
-      "zone_1_temperature": {
+      "target_temperature": {
+        "default": "mdi:thermometer-check"
+      },
+      "side_a_temperature": {
         "default": "mdi:thermometer-water"
       },
-      "zone_2_temperature": {
+      "side_a_target_temperature": {
+        "default": "mdi:thermometer-check"
+      },
+      "side_b_temperature": {
         "default": "mdi:thermometer-water"
+      },
+      "side_b_target_temperature": {
+        "default": "mdi:thermometer-check"
       }
     }
   }

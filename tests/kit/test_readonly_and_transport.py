@@ -32,7 +32,7 @@ TEST_TOKEN = "super-secret-e2e-unit-token-do-not-leak"
 
 RECORDED_FIXTURE: dict[str, Any] = {
     "/api/config": {
-        "version": "2026.10.4",
+        "version": "2026.12.3",
         "unit_system": {"temperature": "°C"},
     },
     "/api/states": [
@@ -171,7 +171,7 @@ def test_survey_cli_is_strictly_get_only_and_never_leaks_token() -> None:
     assert TEST_TOKEN not in proc.stderr
 
     report = json.loads(proc.stdout)
-    assert report["home_assistant"]["version"] == "2026.10.4"
+    assert report["home_assistant"]["version"] == "2026.12.3"
     assert report["home_assistant"]["registry_source"] == "rest_only"
     assert report["home_assistant"]["warnings"]
     assert report["somnus"]["configured"] is True

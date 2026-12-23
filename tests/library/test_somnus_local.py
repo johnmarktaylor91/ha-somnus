@@ -71,7 +71,7 @@ async def test_get_state_matches_fake_capture(fake_pad: RunningFakePad) -> None:
     assert state.zone(Side.ZONE_1) == expected.zones[Side.ZONE_1]
     assert state.zone(Side.ZONE_2) == expected.zones[Side.ZONE_2]
     assert state.to_dict()["zones"]["side0"]["target_temperature"] == 13.89
-    assert __version__ == "0.1.0"
+    assert __version__ == "0.2.0"
     assert DEFAULT_PORT == 8080
 
 

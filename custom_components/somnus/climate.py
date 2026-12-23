@@ -10,17 +10,31 @@ from homeassistant.components.climate.const import (
     ClimateEntityFeature,
     HVACMode,
 )
-from homeassistant.const import ATTR_TEMPERATURE, PRECISION_TENTHS, UnitOfTemperature
+from homeassistant.const import (
+    ATTR_TEMPERATURE,
+    PRECISION_HALVES,
+    PRECISION_TENTHS,
+    PRECISION_WHOLE,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .const import DOMAIN
+from .const import APP_MAX_F, APP_MIN_F, DOMAIN
 from .coordinator import SomnusConfigEntry, SomnusDataUpdateCoordinator
 from .entity import SomnusEntity
 from .somnus_local import TARGET_MAX_C, TARGET_MIN_C, Side, SideState, ZoneMode
 
 PARALLEL_UPDATES = 1
+
+_APP_MIN_C = TemperatureConverter.convert(
+    APP_MIN_F, UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS
+)
+_APP_MAX_C = TemperatureConverter.convert(
+    APP_MAX_F, UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS
+)
 
 
 async def async_setup_entry(
@@ -45,11 +59,7 @@ class SomnusClimateEntity(SomnusEntity, ClimateEntity):
         | ClimateEntityFeature.TURN_ON
         | ClimateEntityFeature.TURN_OFF
     )
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
-    _attr_min_temp = TARGET_MIN_C
-    _attr_max_temp = TARGET_MAX_C
-    _attr_target_temperature_step = 0.5
-    _attr_precision = PRECISION_TENTHS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
 
     def __init__(
         self,
@@ -67,12 +77,41 @@ class SomnusClimateEntity(SomnusEntity, ClimateEntity):
             self._attr_name = None
             self._attr_translation_key = "climate"
         else:
-            self._attr_translation_key = "zone_1" if side is Side.ZONE_1 else "zone_2"
+            self._attr_translation_key = "side_a" if side is Side.ZONE_1 else "side_b"
 
     @property
     def _side_state(self) -> SideState:
         """Return the latest state for this zone."""
         return self.coordinator.data.zone(self._side)
+
+    @property
+    def _shows_fahrenheit(self) -> bool:
+        """Return True when Home Assistant displays temperatures in Fahrenheit."""
+        return self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT
+
+    @property
+    @override
+    def precision(self) -> float:
+        """Return whole degrees in Fahrenheit, as the Somnus app shows, else tenths."""
+        return PRECISION_WHOLE if self._shows_fahrenheit else PRECISION_TENTHS
+
+    @property
+    @override
+    def target_temperature_step(self) -> float:
+        """Return the target step in the displayed unit."""
+        return PRECISION_WHOLE if self._shows_fahrenheit else PRECISION_HALVES
+
+    @property
+    @override
+    def min_temp(self) -> float:
+        """Return the lowest target in Celsius: 54 F, or the pad's own limit."""
+        return _APP_MIN_C if self._shows_fahrenheit else TARGET_MIN_C
+
+    @property
+    @override
+    def max_temp(self) -> float:
+        """Return the highest target in Celsius: 108 F, or the pad's own limit."""
+        return _APP_MAX_C if self._shows_fahrenheit else TARGET_MAX_C
 
     @property
     @override
@@ -82,13 +121,13 @@ class SomnusClimateEntity(SomnusEntity, ClimateEntity):
 
     @property
     @override
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the current water temperature, or None before first reading."""
         return self._side_state.current_temperature
 
     @property
     @override
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         """Return the configured target temperature."""
         return self._side_state.target_temperature
 

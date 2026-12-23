@@ -213,7 +213,7 @@
       "id": "two_sleepers_profiles",
       "title": "Two sleepers, two independent profiles",
       "tier": "everyday",
-      "what_it_does": "Runs separate bedtime temperatures for Zone 1 and Zone 2 on a dual-zone pad, turning on each side only when its paired person is home.",
+      "what_it_does": "Runs separate bedtime temperatures for Side A and Side B on a dual-zone pad, turning on each side only when its paired person is home.",
       "somnus_entities": [
         "climate_dual"
       ],
@@ -226,7 +226,7 @@
         }
       ],
       "optional": [],
-      "automation_template": "alias: \"Somnus Two Sleepers Two Profiles\"\ndescription: \"Pre-condition Zone 1 and Zone 2 independently based on who is home.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: time\n    at: \"22:00:00\"\nactions:\n  - if:\n      - condition: state\n        entity_id: \"{{ sleepers_0 }}\"\n        state: \"home\"\n    then:\n      - action: climate.set_temperature\n        target:\n          entity_id: \"{{ somnus_climate_zone_1 }}\"\n        data:\n          temperature: 18.5\n          hvac_mode: heat_cool\n  - if:\n      - condition: state\n        entity_id: \"{{ sleepers_1 }}\"\n        state: \"home\"\n    then:\n      - action: climate.set_temperature\n        target:\n          entity_id: \"{{ somnus_climate_zone_2 }}\"\n        data:\n          temperature: 21.0\n          hvac_mode: heat_cool\n",
+      "automation_template": "alias: \"Somnus Two Sleepers Two Profiles\"\ndescription: \"Pre-condition Side A and Side B independently based on who is home.\"\ninitial_state: false\nmode: single\ntriggers:\n  - trigger: time\n    at: \"22:00:00\"\nactions:\n  - if:\n      - condition: state\n        entity_id: \"{{ sleepers_0 }}\"\n        state: \"home\"\n    then:\n      - action: climate.set_temperature\n        target:\n          entity_id: \"{{ somnus_climate_side_a }}\"\n        data:\n          temperature: 18.5\n          hvac_mode: heat_cool\n  - if:\n      - condition: state\n        entity_id: \"{{ sleepers_1 }}\"\n        state: \"home\"\n    then:\n      - action: climate.set_temperature\n        target:\n          entity_id: \"{{ somnus_climate_side_b }}\"\n        data:\n          temperature: 21.0\n          hvac_mode: heat_cool\n",
       "default_enabled": false,
       "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
       "needs_v0_2": false
@@ -471,7 +471,7 @@
       "id": "too_hot_button",
       "title": "Too-hot bedside cooling boost",
       "tier": "everyday",
-      "what_it_does": "Pressing a bedside button immediately drops the pad target by 3 °C for 30 minutes (clamped safely to 12.0 °C) and then restores the prior target.",
+      "what_it_does": "Pressing a bedside button immediately drops the pad target by 3 °C for 30 minutes (never below the pad's minimum) and then restores the prior target.",
       "somnus_entities": [
         "climate"
       ],
@@ -509,7 +509,7 @@
           ]
         }
       ],
-      "automation_template": "alias: \"Somnus Too-Hot Cooling Boost\"\ndescription: \"Drop pad temperature by 3 C for 30 minutes when the button is pressed.\"\ninitial_state: false\nmode: restart\ntriggers:\n  - trigger: state\n    entity_id: \"{{ bedside_button }}\"\nactions:\n  - variables:\n      prev_temp: \"{{ state_attr('{{ somnus_climate }}', 'temperature') | float(19.0) }}\"\n      boost_temp: \"{{ [prev_temp - 3.0, 12.0] | max | round(1) }}\"\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: \"{{ boost_temp }}\"\n      hvac_mode: heat_cool\n  - delay:\n      minutes: 30\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: \"{{ prev_temp }}\"\n",
+      "automation_template": "alias: \"Somnus Too-Hot Cooling Boost\"\ndescription: \"Drop pad temperature by 3 C for 30 minutes when the button is pressed.\"\ninitial_state: false\nmode: restart\ntriggers:\n  - trigger: state\n    entity_id: \"{{ bedside_button }}\"\nactions:\n  - variables:\n      prev_temp: \"{{ state_attr('{{ somnus_climate }}', 'temperature') | float(19.0) }}\"\n      min_temp: \"{{ state_attr('{{ somnus_climate }}', 'min_temp') | float }}\"\n      boost_temp: \"{{ [prev_temp - 3.0, min_temp] | max | round(1) }}\"\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: \"{{ boost_temp }}\"\n      hvac_mode: heat_cool\n  - delay:\n      minutes: 30\n  - action: climate.set_temperature\n    target:\n      entity_id: \"{{ somnus_climate }}\"\n    data:\n      temperature: \"{{ prev_temp }}\"\n",
       "default_enabled": false,
       "undo": "Delete the automation in Settings -> Automations & scenes or via DELETE /api/config/automation/config/<id>.",
       "needs_v0_2": false

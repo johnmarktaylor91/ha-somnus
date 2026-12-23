@@ -24,12 +24,12 @@ def check_end_state_module(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
 @pytest.mark.parametrize(
     ("version", "expected"),
     [
-        ("2026.10.0", True),
-        ("2026.10.4", True),
-        ("2026.10", True),
-        ("2026.10.0b1", True),
-        ("2026.10.0.dev20261001", True),
         ("2026.11.0", True),
+        ("2026.11.4", True),
+        ("2026.11", True),
+        ("2026.11.0b1", True),
+        ("2026.11.0.dev20261001", True),
+        ("2026.10.4", False),
         ("2026.12.2", True),
         ("2027.1.0", True),
         ("2026.9.9", False),
@@ -37,8 +37,8 @@ def check_end_state_module(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
         ("", False),
         ("unknown", False),
         ("2026", False),
-        ("2026.10x", False),
-        ("v2026.10.0", False),
+        ("2026.11x", False),
+        ("v2026.11.0", False),
     ],
 )
 def test_is_supported_ha_version(
@@ -84,7 +84,7 @@ def test_main_accepts_newer_ha_and_rejects_older_ha(
     assert payload_ok["ha_version"] == "2026.12.0"
     assert payload_ok["failures"] == []
 
-    rc_old, payload_old = run_with_version("2026.9.4")
+    rc_old, payload_old = run_with_version("2026.10.4")
     assert rc_old == 1
     assert payload_old["ok"] is False
-    assert any("2026.10 or newer" in msg for msg in payload_old["failures"])
+    assert any("2026.11 or newer" in msg for msg in payload_old["failures"])

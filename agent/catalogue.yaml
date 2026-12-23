@@ -12,7 +12,7 @@ temperature_unit: "°C"
 #   {{ <slot> }}                a slot name from this entry's requires or optional list
 #   {{ <slot>_0 }}, {{ <slot>_1 }}  the first and second match of a slot with min_count 2
 #   {{ somnus_climate }}, {{ somnus_temperature }}, {{ somnus_water_low }}, {{ somnus_fault }}
-#   {{ somnus_climate_zone_1 }}, {{ somnus_climate_zone_2 }}  (dual zone only)
+#   {{ somnus_climate_side_a }}, {{ somnus_climate_side_b }}  (dual zone only)
 # Anything else inside {{ }} or {% %} is Home Assistant template code and stays as written.
 
 entries:
@@ -245,7 +245,7 @@ entries:
     title: Two sleepers, two independent profiles
     tier: everyday
     what_it_does: >-
-      Runs separate bedtime temperatures for Zone 1 and Zone 2 on a dual-zone pad,
+      Runs separate bedtime temperatures for Side A and Side B on a dual-zone pad,
       turning on each side only when its paired person is home.
     somnus_entities:
       - climate_dual
@@ -257,7 +257,7 @@ entries:
     optional: []
     automation_template: |
       alias: "Somnus Two Sleepers Two Profiles"
-      description: "Pre-condition Zone 1 and Zone 2 independently based on who is home."
+      description: "Pre-condition Side A and Side B independently based on who is home."
       initial_state: false
       mode: single
       triggers:
@@ -271,7 +271,7 @@ entries:
           then:
             - action: climate.set_temperature
               target:
-                entity_id: "{{ somnus_climate_zone_1 }}"
+                entity_id: "{{ somnus_climate_side_a }}"
               data:
                 temperature: 18.5
                 hvac_mode: heat_cool
@@ -282,7 +282,7 @@ entries:
           then:
             - action: climate.set_temperature
               target:
-                entity_id: "{{ somnus_climate_zone_2 }}"
+                entity_id: "{{ somnus_climate_side_b }}"
               data:
                 temperature: 21.0
                 hvac_mode: heat_cool
@@ -615,7 +615,7 @@ entries:
     tier: everyday
     what_it_does: >-
       Pressing a bedside button immediately drops the pad target by 3 °C for 30 minutes
-      (clamped safely to 12.0 °C) and then restores the prior target.
+      (never below the pad's minimum) and then restores the prior target.
     somnus_entities:
       - climate
     requires:
@@ -643,7 +643,8 @@ entries:
       actions:
         - variables:
             prev_temp: "{{ state_attr('{{ somnus_climate }}', 'temperature') | float(19.0) }}"
-            boost_temp: "{{ [prev_temp - 3.0, 12.0] | max | round(1) }}"
+            min_temp: "{{ state_attr('{{ somnus_climate }}', 'min_temp') | float }}"
+            boost_temp: "{{ [prev_temp - 3.0, min_temp] | max | round(1) }}"
         - action: climate.set_temperature
           target:
             entity_id: "{{ somnus_climate }}"

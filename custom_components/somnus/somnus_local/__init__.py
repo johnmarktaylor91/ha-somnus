@@ -17,7 +17,7 @@ from .exceptions import (
 )
 from .models import TARGET_MAX_C, TARGET_MIN_C, PadState, Side, SideState, ZoneMode
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "DEFAULT_PORT",

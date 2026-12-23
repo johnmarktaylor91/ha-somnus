@@ -38,6 +38,7 @@ from .const import (
     DEFAULT_NAME,
     DEFAULT_PORT,
     DOMAIN,
+    GENERIC_HOSTNAME,
     LOGGER,
     parse_ip_address,
     parse_ip_endpoint,
@@ -53,7 +54,9 @@ from .observations import (
     current_dhcp_sequence,
     has_different_observed_mac,
     is_current_dhcp_observation,
+    is_latest_arrival,
     latest_dhcp_sequence,
+    note_arrival,
     record_dhcp_observation,
     record_entry_observed_mac,
     resolve_bind_identity,
@@ -627,6 +630,16 @@ class SomnusConfigFlow(ConfigFlow, domain=DOMAIN):
         """Handle DHCP discovery of a Somnus Sleep Pad."""
         mac = format_mac(discovery_info.macaddress)
         host = parse_ip_address(discovery_info.ip)
+        arrival = note_arrival(self.hass, mac)
+        if discovery_info.hostname.lower().startswith(GENERIC_HOSTNAME) and not (
+            self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, mac)
+        ):
+            # Check before recording anything, so an unrelated device with the same
+            # default name can neither raise a card nor pause a configured pad.
+            if await _async_validate_pad(self.hass, host, DEFAULT_PORT) is not None:
+                return self._abort_dhcp("not_somnus")
+            if not is_latest_arrival(self.hass, mac, arrival):
+                return self._abort_dhcp("discovery_outdated")
         self._observation_endpoint = (host, DEFAULT_PORT)
         previous_sequence = latest_dhcp_sequence(self.hass, mac)
         self._observation_sequence = record_dhcp_observation(
